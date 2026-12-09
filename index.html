@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%202l26%2015v30L32%2062%206%2047V17z%22%20fill%3D%22%2312151c%22%20stroke%3D%22%23be123c%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M32%2016v14M18%2040V30h28v10%22%20fill%3D%22none%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%23fb7185%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2216%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%202l26%2015v30L32%2062%206%2047V17z%22%20fill%3D%22%2312151c%22%20stroke%3D%22%23be123c%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M32%2016v14M18%2040V30h28v10%22%20fill%3D%22none%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%23fb7185%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2216%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E" />
   <title>Site 43 — Arbre Généalogique : Famille Graves</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1933,6 +1933,15 @@
       document.getElementById('home').classList.toggle('hidden', location.hash === '#arbre');
     }
     window.addEventListener('hashchange', showPage);
+
+    // Si logo.png existe, il sert aussi d'icône d'onglet
+    const tabLogo = new Image();
+    tabLogo.onload = () => {
+      const icon = document.querySelector('link[rel="icon"]');
+      icon.type = 'image/png';
+      icon.href = 'logo.png';
+    };
+    tabLogo.src = 'logo.png';
     showPage();
 
     // =========================================================================
