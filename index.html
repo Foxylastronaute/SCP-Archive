@@ -172,6 +172,9 @@
             Import .JSON
           </button>
           <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" />
+          <button id="btn-publish" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+            Publier en ligne
+          </button>
           <button id="btn-download-html" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/50 transition-colors flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
             <span>Télécharger index.html (pour GitHub)</span>
@@ -627,9 +630,21 @@
       if (!appState.adminHash) {
         appState.adminHash = await getDefaultAdminHash();
       }
+      appState.members = cleanMembers(appState.members);
+    }
+
+    // Écarte les identifiants et les adresses d'image dangereux
+    function cleanMembers(list) {
+      return list.filter((m) => m && /^[\w-]+$/.test(m.id)).map((m) => {
+        const ok = typeof m.photo === 'string' &&
+          /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i.test(m.photo);
+        if (!ok) m.photo = null;
+        return m;
+      });
     }
 
     function saveState() {
+      appState.members = cleanMembers(appState.members);
       appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -1624,7 +1639,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed.members)) throw new Error('Format invalide');
-          appState = parsed;
+          appState = { members: parsed.members, adminHash: appState.adminHash };
           saveState();
           renderTree();
           showToast('Sauvegarde .JSON importée avec succès.');
@@ -1677,6 +1692,53 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('index.html généré ! Glissez-le sur votre dépôt GitHub pour publier.');
+    });
+
+    // Publication directe sur GitHub : seules les données du fichier en ligne sont remplacées
+    let githubToken = null; // gardé en mémoire uniquement, jamais enregistré
+
+    document.getElementById('btn-publish').addEventListener('click', async (e) => {
+      if (!isAdmin) return;
+      const button = e.currentTarget;
+      const repo = (prompt('Dépôt GitHub (pseudo/nom-du-depot) :', localStorage.getItem('site43_repo') || '') || '').trim();
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return showToast('Dépôt non renseigné ou invalide.', true);
+      githubToken = githubToken || (prompt('Jeton d\'accès GitHub :') || '').trim();
+      if (!githubToken) return;
+
+      const url = `https://api.github.com/repos/${repo}/contents/index.html`;
+      const call = async (accept, options = {}) => {
+        const res = await fetch(url, { cache: 'no-store', ...options, headers: { Authorization: `Bearer ${githubToken}`, Accept: accept } });
+        if (!res.ok) throw new Error(res.status);
+        return res;
+      };
+
+      button.disabled = true;
+      showToast('Publication en cours…');
+      try {
+        const { sha } = await (await call('application/vnd.github.object+json')).json();
+        const html = await (await call('application/vnd.github.raw+json')).text();
+        const startMarker = '/*__EMBEDDED_DATA_START__*/';
+        const start = html.indexOf(startMarker);
+        const end = html.indexOf('/*__EMBEDDED_DATA_END__*/');
+        if (start === -1 || end === -1) throw new Error('marqueurs absents');
+
+        const data = JSON.stringify({ members: appState.members, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
+        const updated = html.slice(0, start + startMarker.length) + data + html.slice(end);
+        const content = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(new Blob([updated]));
+        });
+        await call('application/vnd.github+json', { method: 'PUT', body: JSON.stringify({ message: 'Mise à jour des fiches', content, sha }) });
+        localStorage.setItem('site43_repo', repo);
+        showToast('Publié ! Visible sur les autres appareils dans quelques minutes.');
+      } catch (err) {
+        githubToken = null;
+        showToast(`Échec de la publication (${err.message}).`, true);
+      } finally {
+        button.disabled = false;
+      }
     });
 
     // =========================================================================
