@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%202l26%2015v30L32%2062%206%2047V17z%22%20fill%3D%22%2312151c%22%20stroke%3D%22%23be123c%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M32%2016v14M18%2040V30h28v10%22%20fill%3D%22none%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%23fb7185%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2216%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E" />
   <title>Site 43 — Arbre Généalogique : Famille Graves</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -103,6 +104,16 @@
 </head>
 <body class="h-screen w-screen flex flex-col font-sans antialiased">
 
+  <!-- MENU D'ACCUEIL -->
+  <section id="home" class="fixed inset-0 z-[45] overflow-y-auto dossier-grid">
+    <div class="max-w-4xl mx-auto px-5 py-12 flex flex-col items-center gap-4">
+      <img src="logo.png" alt="Logo" class="w-28 h-28 object-contain shrink-0" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%202l26%2015v30L32%2062%206%2047V17z%22%20fill%3D%22%2312151c%22%20stroke%3D%22%23be123c%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M32%2016v14M18%2040V30h28v10%22%20fill%3D%22none%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%23fb7185%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2216%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E'" />
+      <h1 class="text-2xl font-bold text-white">Site 43 — Archives</h1>
+      <p class="text-sm text-slate-400">Choisissez un dossier</p>
+      <div id="home-menu" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4"></div>
+    </div>
+  </section>
+
   <!-- BARRE SUPÉRIEURE -->
   <header class="z-30 bg-anthracite/95 backdrop-blur-md border-b border-slate-800/90 px-4 py-2.5 shadow-lg shrink-0">
     <div class="max-w-[1700px] mx-auto flex flex-col gap-2.5">
@@ -110,11 +121,7 @@
         <!-- Titre -->
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-crimson/20 border border-crimson/50 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v4m0 0H7a2 2 0 00-2 2v2m7-4h5a2 2 0 012 2v2M5 15a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4zm-7-8v8" />
-              </svg>
-            </div>
+            <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain shrink-0" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%202l26%2015v30L32%2062%206%2047V17z%22%20fill%3D%22%2312151c%22%20stroke%3D%22%23be123c%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M32%2016v14M18%2040V30h28v10%22%20fill%3D%22none%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%23fb7185%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2216%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2243%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E'" />
             <div>
               <div class="flex items-center gap-2">
                 <span class="font-mono text-[10.5px] uppercase tracking-widest text-rose-400 font-semibold">Site 43 // Archives du Personnel</span>
@@ -142,6 +149,8 @@
             <span>Lien Mentor / Apprenti</span>
           </button>
 
+          <a href="#accueil" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-obsidian text-slate-300 hover:text-white">🏠 Accueil</a>
+
           <!-- Bouton discret Mode Admin -->
           <button id="admin-auth-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-obsidian text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-all">
             <span id="admin-auth-icon">🔒</span>
@@ -160,6 +169,7 @@
             <span>Gérer les fiches</span>
           </button>
           <button id="btn-generations" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Générations</button>
+          <button id="btn-links" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Liens de parenté</button>
           <button id="btn-change-pass" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-obsidian hover:bg-slate-800 text-slate-300 border border-slate-700 transition-colors">
             Changer le mot de passe
           </button>
@@ -701,10 +711,20 @@
             next = left + CARD_W + GAP_X;
           });
       });
+
+      const rows = appState.generations.map((_, i) => appState.members.filter((m) => m.gen === i + 1).map((m) => nodePositions[m.id]));
+      const width = (r) => Math.max(...r.map((c) => c.x + c.w)) - Math.min(...r.map((c) => c.x));
+      const filled = rows.filter((r) => r.length);
+      const center = 60 + Math.max(0, ...filled.map(width)) / 2;
+      filled.forEach((r) => {
+        const shift = center - width(r) / 2 - Math.min(...r.map((c) => c.x));
+        r.forEach((c) => { c.x += shift; });
+      });
     }
 
     function renderTree() {
       ensureGenerations();
+      ensureLinks();
       const nodesContainer = document.getElementById('tree-nodes');
       const labelsContainer = document.getElementById('tree-labels');
       const canvas = document.getElementById('tree-canvas');
@@ -923,111 +943,89 @@
       return { left: p.x, right: p.x + p.w, top: p.y, bottom: p.y + p.h, cx: p.x + p.w / 2, cy: p.y + p.h / 2 };
     }
 
+    // type : [libellé vu depuis b (a est…), libellé vu depuis a, couleur]
+    const LINKS = {
+      parent: ['Parent', 'Enfant', '#be123c'],
+      grandparent: ['Grand-parent', 'Petit-enfant', '#a855f7'],
+      oncle: ['Oncle / Tante', 'Neveu / Nièce', '#14b8a6'],
+      fratrie: ['Frère / Sœur', 'Frère / Sœur', '#64748b'],
+      jumeaux: ['Jumeau / Jumelle', 'Jumeau / Jumelle', '#ec4899'],
+      couple: ['Conjoint(e)', 'Conjoint(e)', '#f43f5e'],
+      cousin: ['Cousin(e)', 'Cousin(e)', '#22c55e'],
+      mentor: ['Mentor', 'Apprenti', '#f59e0b']
+    };
+
+    function addLink(a, b, type) {
+      if (a === b || appState.links.some((l) => l.type === type && ((l.a === a && l.b === b) || (l.a === b && l.b === a)))) return;
+      appState.links.push({ a, b, type });
+    }
+
+    function ensureLinks() {
+      if (!Array.isArray(appState.links)) {
+        appState.links = [];
+        [['eric', 'susy', 'couple'], ['lize', 'petrov', 'couple'], ['upsilon04', 'eric', 'fratrie'], ['susy', 'lize', 'fratrie'], ['ashley', 'emma', 'jumeaux'], ['ashley', 'petrov', 'mentor']]
+          .forEach(([a, b, t]) => addLink(a, b, t));
+        appState.members.forEach((m) => {
+          if (m.branch === 'enfants_eric_susy') ['eric', 'susy'].forEach((p) => addLink(p, m.id, 'parent'));
+          if (m.branch === 'enfants_lize_petrov') ['lize', 'petrov'].forEach((p) => addLink(p, m.id, 'parent'));
+          if (m.parentId) addLink(m.parentId, m.id, 'parent');
+          if (m.spouseOf) addLink(m.spouseOf, m.id, 'couple');
+        });
+      }
+      appState.links = appState.links.filter((l) => l && LINKS[l.type] && getMember(l.a) && getMember(l.b));
+    }
+
     function drawConnections() {
       const svg = document.getElementById('tree-lines');
       svg.innerHTML = '';
+      const path = (d, color, extra = {}) => svg.appendChild(svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': 2.5, ...extra }));
 
-      const u4 = boxCenter('upsilon04');
-      const eric = boxCenter('eric');
-      const susy = boxCenter('susy');
-      const lize = boxCenter('lize');
-      const petrov = boxCenter('petrov');
-
-      // 1. Fratrie Gén I : Upsilon-04 <-> Eric
-      if (u4 && eric && u4.top === eric.top) {
-        svg.appendChild(svgEl('line', { x1: u4.right, y1: u4.cy, x2: eric.left, y2: eric.cy, stroke: '#64748b', 'stroke-width': 2, 'stroke-dasharray': '6 5' }));
-        drawSvgBadge(svg, (u4.right + eric.left) / 2, u4.cy, 'FRÈRES');
-      }
-
-      // 2. Couple Eric <-> Susy
-      if (eric && susy && eric.top === susy.top) {
-        svg.appendChild(svgEl('line', { x1: eric.right, y1: eric.cy, x2: susy.left, y2: susy.cy, stroke: '#be123c', 'stroke-width': 3 }));
-        drawSvgBadge(svg, (eric.right + susy.left) / 2, eric.cy, 'ÉPOUX', '#4c0519', '#be123c', '#fda4af');
-      }
-
-      // 3. Fratrie Gén I : Susy <-> Lize
-      if (susy && lize && susy.top === lize.top) {
-        svg.appendChild(svgEl('line', { x1: susy.right, y1: susy.cy, x2: lize.left, y2: lize.cy, stroke: '#64748b', 'stroke-width': 2, 'stroke-dasharray': '6 5' }));
-        drawSvgBadge(svg, (susy.right + lize.left) / 2, susy.cy, 'SŒURS');
-      }
-
-      // 4. Couple Lize <-> Petrov
-      if (lize && petrov && lize.top === petrov.top) {
-        svg.appendChild(svgEl('line', { x1: lize.right, y1: lize.cy, x2: petrov.left, y2: petrov.cy, stroke: '#be123c', 'stroke-width': 3 }));
-        drawSvgBadge(svg, (lize.right + petrov.left) / 2, lize.cy, 'ÉPOUX', '#4c0519', '#be123c', '#fda4af');
-      }
-
-      // 5. Filiation Eric & Susy -> Enfants
-      const ericKids = appState.members.filter((m) => m.branch === 'enfants_eric_susy' && !m.spouseOf).map((m) => boxCenter(m.id)).filter(Boolean).filter((c) => eric && c.top === eric.top + ROW_H);
-      if (eric && susy && ericKids.length > 0) {
-        const midX = (eric.right + susy.left) / 2;
-        const busY = eric.top + 300;
-        svg.appendChild(svgEl('line', { x1: midX, y1: eric.cy + 10, x2: midX, y2: busY, stroke: '#9f1239', 'stroke-width': 2.5 }));
-        const minX = Math.min(...ericKids.map((c) => c.cx));
-        const maxX = Math.max(...ericKids.map((c) => c.cx));
-        svg.appendChild(svgEl('line', { x1: minX, y1: busY, x2: maxX, y2: busY, stroke: '#9f1239', 'stroke-width': 2.5 }));
-        ericKids.forEach((c) => {
-          svg.appendChild(svgEl('line', { x1: c.cx, y1: busY, x2: c.cx, y2: c.top, stroke: '#9f1239', 'stroke-width': 2 }));
-        });
-      }
-
-      // Badge Jumelles Ashley <-> Emma
-      const ashley = boxCenter('ashley');
-      const emma = boxCenter('emma');
-      if (ashley && emma && ashley.top === emma.top) {
-        svg.appendChild(svgEl('line', { x1: ashley.right, y1: ashley.cy, x2: emma.left, y2: emma.cy, stroke: '#ec4899', 'stroke-width': 2 }));
-        drawSvgBadge(svg, (ashley.right + emma.left) / 2, ashley.top - 14, 'JUMELLES', '#500724', '#ec4899', '#fbcfe8');
-      }
-
-      // 6. Filiation Lize & Petrov -> Enfants
-      const lizeKids = appState.members.filter((m) => m.branch === 'enfants_lize_petrov' && !m.spouseOf).map((m) => boxCenter(m.id)).filter(Boolean).filter((c) => lize && c.top === lize.top + ROW_H);
-      if (lize && petrov && lizeKids.length > 0) {
-        const midX = (lize.right + petrov.left) / 2;
-        const busY = lize.top + 300;
-        svg.appendChild(svgEl('line', { x1: midX, y1: lize.cy + 10, x2: midX, y2: busY, stroke: '#0284c7', 'stroke-width': 2.5 }));
-        const minX = Math.min(...lizeKids.map((c) => c.cx));
-        const maxX = Math.max(...lizeKids.map((c) => c.cx));
-        svg.appendChild(svgEl('line', { x1: minX, y1: busY, x2: maxX, y2: busY, stroke: '#0284c7', 'stroke-width': 2.5 }));
-        lizeKids.forEach((c) => {
-          svg.appendChild(svgEl('line', { x1: c.cx, y1: busY, x2: c.cx, y2: c.top, stroke: '#0284c7', 'stroke-width': 2 }));
-        });
-      }
-
-      // 7. Conjoints dynamiques
-      appState.members.filter((m) => m.spouseOf).forEach((sp) => {
-        const a = boxCenter(sp.spouseOf);
-        const b = boxCenter(sp.id);
-        if (a && b) {
-          svg.appendChild(svgEl('line', { x1: a.right, y1: a.cy, x2: b.left, y2: b.cy, stroke: '#be123c', 'stroke-width': 2.5 }));
-        }
-      });
-
-      // 8. Enfants dynamiques (Génération III)
-      const gen3ByParent = {};
-      appState.members.filter((m) => m.branch === 'child_of' && m.parentId).forEach((c) => {
-        if (!gen3ByParent[c.parentId]) gen3ByParent[c.parentId] = [];
-        gen3ByParent[c.parentId].push(c.id);
-      });
-      Object.entries(gen3ByParent).forEach(([parentId, kidIds]) => {
-        const p = boxCenter(parentId);
+      // Filiation : les enfants ayant les mêmes parents partagent un trait
+      const parents = {};
+      appState.links.filter((l) => l.type === 'parent').forEach((l) => (parents[l.b] = parents[l.b] || []).push(l.a));
+      const families = {};
+      Object.entries(parents).forEach(([kid, list]) => (families[list.sort().join('|')] = families[list.join('|')] || []).push(kid));
+      Object.entries(families).forEach(([key, kidIds], n) => {
+        const ps = key.split('|').map(boxCenter).filter(Boolean);
         const kids = kidIds.map(boxCenter).filter(Boolean);
-        if (!p || kids.length === 0) return;
-        const busY = p.bottom + 65;
-        svg.appendChild(svgEl('line', { x1: p.cx, y1: p.bottom, x2: p.cx, y2: busY, stroke: '#d97706', 'stroke-width': 2 }));
-        const minX = Math.min(p.cx, ...kids.map((k) => k.cx));
-        const maxX = Math.max(p.cx, ...kids.map((k) => k.cx));
-        svg.appendChild(svgEl('line', { x1: minX, y1: busY, x2: maxX, y2: busY, stroke: '#d97706', 'stroke-width': 2 }));
-        kids.forEach((k) => {
-          svg.appendChild(svgEl('line', { x1: k.cx, y1: busY, x2: k.cx, y2: k.top, stroke: '#d97706', 'stroke-width': 2 }));
-        });
+        if (!ps.length || !kids.length) return;
+        const busY = Math.min(...kids.map((k) => k.top)) - 35 - (n % 4) * 12;
+        const xs = [...ps, ...kids].map((c) => c.cx);
+        const color = ['#be123c', '#0284c7', '#d97706', '#8b5cf6'][n % 4];
+        ps.forEach((c) => path(`M ${c.cx} ${c.bottom} V ${busY}`, color));
+        path(`M ${Math.min(...xs)} ${busY} H ${Math.max(...xs)}`, color);
+        kids.forEach((k) => path(`M ${k.cx} ${busY} V ${k.top}`, color));
       });
 
-      // 9. Lien Mentor / Apprenti (Ashley <-> Petrov)
-      if (showMentorLink && ashley && petrov) {
-        const pathD = `M ${ashley.cx} ${ashley.bottom} C ${ashley.cx + 260} ${ashley.bottom + 140}, ${petrov.right + 120} ${petrov.cy + 360}, ${petrov.right} ${petrov.cy}`;
-        svg.appendChild(svgEl('path', { d: pathD, fill: 'none', stroke: '#f59e0b', 'stroke-width': 3, 'stroke-dasharray': '8 6', class: 'mentor-path-anim' }));
-        drawSvgBadge(svg, (ashley.cx + petrov.cx) / 2 + 120, ashley.bottom + 85, 'MENTOR (ASHLEY) ⇄ APPRENTI (PETROV)', '#451a03', '#f59e0b', '#fde68a');
-      }
+      // Autres liens
+      appState.links.filter((l) => l.type !== 'parent' && (l.type !== 'mentor' || showMentorLink)).forEach((l) => {
+        let a = boxCenter(l.a);
+        let b = boxCenter(l.b);
+        if (!a || !b) return;
+        const [label, other, color] = LINKS[l.type];
+        const text = (l.type === 'mentor' ? `${label} → ${other}` : label).toUpperCase();
+        const dash = ['couple', 'jumeaux'].includes(l.type) ? {} : { 'stroke-dasharray': '7 5' };
+        let x;
+        let y;
+        if (a.top === b.top) {
+          if (a.cx > b.cx) [a, b] = [b, a];
+          if (b.left - a.right <= 130) {
+            path(`M ${a.right} ${a.cy} H ${b.left}`, color, dash);
+            x = (a.right + b.left) / 2;
+            y = a.cy;
+          } else {
+            path(`M ${a.cx} ${a.top} C ${a.cx} ${a.top - 70}, ${b.cx} ${b.top - 70}, ${b.cx} ${b.top}`, color, dash);
+            x = (a.cx + b.cx) / 2;
+            y = a.top - 52;
+          }
+        } else {
+          if (a.top > b.top) [a, b] = [b, a];
+          path(`M ${a.cx} ${a.bottom} C ${a.cx} ${a.bottom + 90}, ${b.cx} ${b.top - 90}, ${b.cx} ${b.top}`, color, dash);
+          x = (a.cx + b.cx) / 2;
+          y = (a.bottom + b.top) / 2;
+        }
+        drawSvgBadge(svg, x, y, text, '#181c26', color, '#e2e8f0');
+      });
     }
 
     // =========================================================================
@@ -1045,7 +1043,7 @@
         else if (currentFilter === 'branche-lize') match = ['gen1_lize', 'enfants_lize_petrov'].includes(m.branch);
 
         card.classList.toggle('dimmed', !match);
-        card.classList.toggle('mentor-glow', showMentorLink && (id === 'ashley' || id === 'petrov'));
+        card.classList.toggle('mentor-glow', showMentorLink && appState.links.some((l) => l.type === 'mentor' && (l.a === id || l.b === id)));
       });
     }
 
@@ -1279,29 +1277,11 @@
     const memberModal = document.getElementById('member-modal');
 
     function getRelationsFor(m) {
-      const rels = [];
-      if (m.id === 'eric') {
-        rels.push({ id: 'susy', label: 'Épouse' }, { id: 'upsilon04', label: 'Petit frère' });
-      } else if (m.id === 'susy') {
-        rels.push({ id: 'eric', label: 'Époux' }, { id: 'lize', label: 'Sœur cadette' });
-      } else if (m.id === 'upsilon04') {
-        rels.push({ id: 'eric', label: 'Frère aîné' });
-      } else if (m.id === 'lize') {
-        rels.push({ id: 'susy', label: 'Sœur aînée' }, { id: 'petrov', label: 'Époux' });
-      } else if (m.id === 'petrov') {
-        rels.push({ id: 'lize', label: 'Épouse' }, { id: 'ashley', label: 'Mentor', special: true });
-      } else if (m.branch === 'enfants_eric_susy') {
-        rels.push({ id: 'eric', label: 'Père' }, { id: 'susy', label: 'Mère' });
-        if (m.id === 'ashley') rels.push({ id: 'emma', label: 'Jumelle', special: true }, { id: 'petrov', label: 'Apprenti', special: true });
-        if (m.id === 'emma') rels.push({ id: 'ashley', label: 'Jumelle', special: true });
-      } else if (m.branch === 'enfants_lize_petrov') {
-        rels.push({ id: 'lize', label: 'Mère' }, { id: 'petrov', label: 'Père' });
-      }
-      if (m.parentId) rels.push({ id: m.parentId, label: 'Parent' });
-      if (m.spouseOf) rels.push({ id: m.spouseOf, label: 'Conjoint(e)' });
-      appState.members.filter((x) => x.parentId === m.id).forEach((kid) => rels.push({ id: kid.id, label: 'Enfant' }));
-      appState.members.filter((x) => x.spouseOf === m.id).forEach((sp) => rels.push({ id: sp.id, label: 'Conjoint(e)' }));
-      return rels.filter((r) => getMember(r.id));
+      return appState.links.filter((l) => l.a === m.id || l.b === m.id).map((l) => {
+        const isA = l.a === m.id;
+        // on affiche ce que l'AUTRE personne est pour m
+        return { id: isA ? l.b : l.a, label: LINKS[l.type][isA ? 1 : 0], special: ['jumeaux', 'mentor'].includes(l.type) };
+      });
     }
 
     function openMemberModal(id) {
@@ -1551,6 +1531,10 @@
         newMember.branch = 'libre';
       }
       appState.members.push(newMember);
+      if (newMember.parentId) addLink(newMember.parentId, newMember.id, 'parent');
+      if (newMember.spouseOf) addLink(newMember.spouseOf, newMember.id, 'couple');
+      const family = { enfants_eric_susy: ['eric', 'susy'], enfants_lize_petrov: ['lize', 'petrov'] }[newMember.branch];
+      if (family && placement !== 'spouse_of') family.filter(getMember).forEach((p) => addLink(p, newMember.id, 'parent'));
       saveState();
       closeAddModal();
       renderTree();
@@ -1684,7 +1668,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed.members)) throw new Error('Format invalide');
-          appState = { members: parsed.members, generations: parsed.generations, adminHash: appState.adminHash };
+          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, adminHash: appState.adminHash };
           saveState();
           renderTree();
           showToast('Sauvegarde .JSON importée avec succès.');
@@ -1716,6 +1700,7 @@
       const serializedData = JSON.stringify({
         members: appState.members,
         generations: appState.generations,
+        links: appState.links,
         adminHash: appState.adminHash,
         updatedAt: Date.now()
       }).replace(/<\/script/gi, '<\\/script');
@@ -1768,7 +1753,7 @@
         const end = html.indexOf('/*__EMBEDDED_DATA_END__*/');
         if (start === -1 || end === -1) throw new Error('marqueurs absents');
 
-        const data = JSON.stringify({ members: appState.members, generations: appState.generations, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
         const updated = html.slice(0, start + startMarker.length) + data + html.slice(end);
         const content = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1847,6 +1832,52 @@
     }
     document.getElementById('btn-generations').addEventListener('click', openGenerations);
 
+    // Gestion des liens de parenté
+    function openLinks(selected) {
+      document.getElementById('link-panel')?.remove();
+      const field = 'rounded-lg bg-obsidian border border-slate-700 p-2 text-xs text-slate-200';
+      const btn = 'px-2 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200';
+      const people = (sel) => appState.members.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
+      // « ~ » : lien inversé (enfant, petit-enfant, neveu, apprenti)
+      const types = Object.entries(LINKS).flatMap(([key, [first, second]]) =>
+        first === second ? [[key, first]] : [[key, first], [`~${key}`, second]]);
+      const panel = document.createElement('div');
+      panel.id = 'link-panel';
+      panel.className = 'fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80';
+      panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 flex flex-col gap-3">
+        <div class="flex justify-between"><h3 class="font-bold text-white">Liens de parenté</h3><button data-act="close" class="${btn}">Fermer</button></div>
+        <select id="link-a" class="${field}">${people(selected)}</select>
+        <span class="text-xs text-slate-400">est…</span>
+        <select id="link-type" class="${field}">${types.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+        <span class="text-xs text-slate-400">de…</span>
+        <select id="link-b" class="${field}">${people()}</select>
+        <button data-act="add" class="px-3 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">Ajouter le lien</button>
+        ${appState.links.map((l, i) => `<div class="flex justify-between items-center gap-2 text-xs text-slate-300 border-t border-slate-800 pt-2">
+          <span>${escapeHtml(getMember(l.a).name)} : ${LINKS[l.type][0]} de ${escapeHtml(getMember(l.b).name)}</span>
+          <button data-act="delete" data-i="${i}" class="${btn}">Retirer</button></div>`).join('')}
+      </div>`;
+      document.body.appendChild(panel);
+      panel.addEventListener('click', (e) => {
+        const { act, i } = e.target.dataset;
+        if (act === 'close') return panel.remove();
+        if (act === 'add') {
+          let a = panel.querySelector('#link-a').value;
+          let b = panel.querySelector('#link-b').value;
+          let type = panel.querySelector('#link-type').value;
+          if (a === b) return showToast('Choisissez deux personnes différentes.', true);
+          if (type.startsWith('~')) { [a, b] = [b, a]; type = type.slice(1); }
+          addLink(a, b, type);
+        } else if (act === 'delete') {
+          appState.links.splice(Number(i), 1);
+        } else return;
+        const keep = panel.querySelector('#link-a').value;
+        saveState();
+        renderTree();
+        openLinks(keep);
+      });
+    }
+    document.getElementById('btn-links').addEventListener('click', () => openLinks());
+
     // =========================================================================
     // 13. MODALE DE CONFIRMATION & TOAST
     // =========================================================================
@@ -1879,6 +1910,30 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }, 2800);
     }
+
+    // =========================================================================
+    // MENU D'ACCUEIL : ajoutez une ligne ici pour chaque nouvelle rubrique
+    // link : '#arbre' pour l'arbre, 'nom.html' pour une autre page, '' = bientôt
+    // =========================================================================
+    const PAGES = [
+      { icon: '🌳', title: 'Arbre généalogique', text: 'Famille Graves', link: '#arbre' },
+      { icon: '📁', title: 'Dossiers', text: 'Bientôt disponible', link: '' },
+      { icon: '📜', title: 'Histoire', text: 'Bientôt disponible', link: '' },
+      { icon: '🖼️', title: 'Galerie', text: 'Bientôt disponible', link: '' }
+    ];
+
+    document.getElementById('home-menu').innerHTML = PAGES.map((p) => `
+      <a ${p.link ? `href="${p.link}"` : ''} class="block rounded-2xl border border-slate-700 bg-panel p-5 ${p.link ? 'hover:border-crimson-light' : 'opacity-50'}">
+        <div class="text-3xl mb-2">${p.icon}</div>
+        <div class="font-bold text-slate-100">${p.title}</div>
+        <div class="text-xs text-slate-400">${p.text}</div>
+      </a>`).join('');
+
+    function showPage() {
+      document.getElementById('home').classList.toggle('hidden', location.hash === '#arbre');
+    }
+    window.addEventListener('hashchange', showPage);
+    showPage();
 
     // =========================================================================
     // 14. INITIALISATION
