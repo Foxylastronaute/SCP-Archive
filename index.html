@@ -136,8 +136,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex flex-wrap items-center gap-1 bg-obsidian/80 p-1 rounded-xl border border-slate-800" id="filter-bar">
             <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-colors bg-crimson text-white">Tous</button>
-            <button data-filter="branche-eric" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-colors text-slate-300 hover:bg-slate-800">Branche Eric &amp; Susy</button>
-            <button data-filter="branche-lize" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-colors text-slate-300 hover:bg-slate-800">Branche Lize &amp; Petrov</button>
+            <span id="branch-filters" class="contents"></span>
             <button data-filter="combattant" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-colors text-slate-300 hover:bg-slate-800">Combattants</button>
             <button data-filter="non-combattant" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-colors text-slate-300 hover:bg-slate-800">Non combattants</button>
           </div>
@@ -170,6 +169,7 @@
           </button>
           <button id="btn-generations" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Générations</button>
           <button id="btn-links" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Liens de parenté</button>
+          <button id="btn-branches" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Branches</button>
           <button id="btn-change-pass" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-obsidian hover:bg-slate-800 text-slate-300 border border-slate-700 transition-colors">
             Changer le mot de passe
           </button>
@@ -758,6 +758,7 @@
     function renderTree() {
       ensureGenerations();
       ensureLinks();
+      renderBranches();
       const nodesContainer = document.getElementById('tree-nodes');
       const labelsContainer = document.getElementById('tree-labels');
       const canvas = document.getElementById('tree-canvas');
@@ -1038,6 +1039,8 @@
         let a = boxCenter(l.a);
         let b = boxCenter(l.b);
         if (!a || !b) return;
+        // Frères et sœurs ayant un parent commun : le trait des parents suffit
+        if (l.type === 'fratrie' && (parents[l.a] || []).some((p) => (parents[l.b] || []).includes(p))) return;
         const [label, other, color] = LINKS[l.type];
         const text = (l.type === 'mentor' ? `${label} → ${other}` : label).toUpperCase();
         const dash = ['couple', 'jumeaux'].includes(l.type) ? {} : { 'stroke-dasharray': '7 5' };
@@ -1045,7 +1048,7 @@
         let y;
         if (a.top === b.top) {
           if (a.cx > b.cx) [a, b] = [b, a];
-          if (b.left - a.right <= 130) {
+          if (b.left - a.right <= 150) {
             path(`M ${a.right} ${a.cy} H ${b.left}`, color, dash);
             x = (a.right + b.left) / 2;
             y = a.cy;
@@ -1075,25 +1078,37 @@
         let match = true;
         if (currentFilter === 'combattant') match = m.category === 'Combattant';
         else if (currentFilter === 'non-combattant') match = m.category === 'Non combattant';
-        else if (currentFilter === 'branche-eric') match = ['gen1_parents', 'gen1_eric', 'enfants_eric_susy'].includes(m.branch);
-        else if (currentFilter === 'branche-lize') match = ['gen1_lize', 'enfants_lize_petrov'].includes(m.branch);
+        else if (currentFilter.startsWith('b:')) match = !!appState.branches[currentFilter.slice(2)]?.ids.includes(id);
 
         card.classList.toggle('dimmed', !match);
         card.classList.toggle('mentor-glow', showMentorLink && appState.links.some((l) => l.type === 'mentor' && (l.a === id || l.b === id)));
       });
     }
 
-    document.querySelectorAll('.filter-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach((b) => {
-          b.classList.remove('bg-crimson', 'text-white');
-          b.classList.add('text-slate-300', 'hover:bg-slate-800');
-        });
-        btn.classList.add('bg-crimson', 'text-white');
-        btn.classList.remove('text-slate-300', 'hover:bg-slate-800');
-        currentFilter = btn.getAttribute('data-filter');
-        applyFilters();
+    function highlightFilter() {
+      document.querySelectorAll('.filter-btn').forEach((b) => {
+        const active = b.dataset.filter === currentFilter;
+        b.classList.toggle('bg-crimson', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-300', !active);
+        b.classList.toggle('hover:bg-slate-800', !active);
       });
+    }
+
+    function renderBranches() {
+      if (!Array.isArray(appState.branches)) appState.branches = [];
+      if (currentFilter.startsWith('b:') && !appState.branches[currentFilter.slice(2)]) currentFilter = 'all';
+      document.getElementById('branch-filters').innerHTML = appState.branches.map((br, i) =>
+        `<button data-filter="b:${i}" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium">${escapeHtml(br.name)}</button>`).join('');
+      highlightFilter();
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      highlightFilter();
+      applyFilters();
     });
 
     const toggleMentorBtn = document.getElementById('toggle-mentor-btn');
@@ -1704,7 +1719,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed.members)) throw new Error('Format invalide');
-          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, adminHash: appState.adminHash };
+          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, adminHash: appState.adminHash };
           saveState();
           renderTree();
           showToast('Sauvegarde .JSON importée avec succès.');
@@ -1737,6 +1752,7 @@
         members: appState.members,
         generations: appState.generations,
         links: appState.links,
+        branches: appState.branches,
         adminHash: appState.adminHash,
         updatedAt: Date.now()
       }).replace(/<\/script/gi, '<\\/script');
@@ -1789,7 +1805,7 @@
         const end = html.indexOf('/*__EMBEDDED_DATA_END__*/');
         if (start === -1 || end === -1) throw new Error('marqueurs absents');
 
-        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
         const updated = html.slice(0, start + startMarker.length) + data + html.slice(end);
         const content = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1914,6 +1930,43 @@
       });
     }
     document.getElementById('btn-links').addEventListener('click', () => openLinks());
+
+    // Gestion des branches affichées en haut
+    function openBranches() {
+      document.getElementById('branch-panel')?.remove();
+      const btn = 'px-2 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200';
+      const panel = document.createElement('div');
+      panel.id = 'branch-panel';
+      panel.className = 'fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80';
+      panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 flex flex-col gap-3">
+        <div class="flex justify-between"><h3 class="font-bold text-white">Branches</h3><button data-act="close" class="${btn}">Fermer</button></div>
+        ${appState.branches.map((br, i) => `<div class="flex justify-between items-center gap-2 text-xs text-slate-300">
+          <span>${escapeHtml(br.name)}</span><button data-act="delete" data-i="${i}" class="${btn}">Supprimer</button></div>`).join('')}
+        <input id="branch-name" placeholder="Nom de la nouvelle branche" class="rounded-lg bg-obsidian border border-slate-700 p-2 text-xs text-slate-200" />
+        <div class="max-h-60 overflow-y-auto flex flex-col gap-1">
+          ${appState.members.map((m) => `<label class="flex gap-2 text-xs text-slate-300"><input type="checkbox" value="${m.id}" />${escapeHtml(m.name)}</label>`).join('')}
+        </div>
+        <button data-act="add" class="px-3 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">Créer la branche</button>
+      </div>`;
+      document.body.appendChild(panel);
+      panel.addEventListener('click', (e) => {
+        const { act, i } = e.target.dataset;
+        if (act === 'close') return panel.remove();
+        if (act === 'add') {
+          const name = panel.querySelector('#branch-name').value.trim();
+          const ids = [...panel.querySelectorAll('input:checked')].map((c) => c.value);
+          if (!name || !ids.length) return showToast('Donnez un nom et cochez au moins une personne.', true);
+          appState.branches.push({ name, ids });
+        } else if (act === 'delete') {
+          appState.branches.splice(Number(i), 1);
+          currentFilter = 'all';
+        } else return;
+        saveState();
+        renderTree();
+        openBranches();
+      });
+    }
+    document.getElementById('btn-branches').addEventListener('click', openBranches);
 
     // =========================================================================
     // 13. MODALE DE CONFIRMATION & TOAST
