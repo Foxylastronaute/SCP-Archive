@@ -2386,7 +2386,7 @@
       const pic = (img, attrs) => `<label class="${btn} cursor-pointer">${img ? '🖼 Changer' : '🖼 Image'}<input type="file" accept="image/*" ${attrs} class="hidden" /></label>${img ? `<img src="${escapeHtml(img)}" alt="" class="h-7 w-7 rounded object-cover" /><button data-act="img-del" ${attrs.replace(/data-img-/g, 'data-del-')} class="${btn}">✕ image</button>` : ''}`;
       panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto p-5 flex flex-col gap-4">
         <div class="flex justify-between"><h3 class="font-bold text-white">Panneaux et rubriques</h3><button data-act="close" class="${btn}">Fermer</button></div>
-        <p class="text-[11px] text-slate-500">Glissez ⠿ pour réorganiser. Une rubrique peut être glissée dans un autre panneau. Chaque panneau et chaque rubrique peut avoir une image.</p>
+        <p class="text-[11px] text-slate-500">Glissez ⠿ pour réorganiser. Pour mettre une rubrique dans un autre panneau, choisissez le panneau dans sa liste déroulante (ou glissez-la). Chaque panneau et chaque rubrique peut avoir une image.</p>
         ${secs.map((sec, i) => `<div data-row="sec:${i}" class="rounded-xl border border-slate-800 p-3 flex flex-col gap-2" style="border-left:6px solid ${sec.color}">
           <div class="flex flex-wrap items-center gap-2">
             <span draggable="true" data-grip="sec:${i}" title="Glisser" class="${grip}">⠿</span>
@@ -2399,6 +2399,7 @@
           ${sec.tiles.map((t, j) => `<div data-row="tile:${i}:${j}" class="flex flex-wrap items-center gap-2 pl-4">
             <span draggable="true" data-grip="tile:${i}:${j}" title="Glisser" class="${grip}">⠿</span>
             <input data-s="${i}" data-t="${j}" value="${escapeHtml(t.name)}" class="${field} flex-1 min-w-[8rem]" />
+            <select data-mv="${i}:${j}" title="Déplacer dans un autre panneau" class="${field}">${secs.map((x, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select>
             ${pic(t.image, `data-img-s="${i}" data-img-t="${j}"`)}
             <button data-act="tile-del" data-i="${i}" data-j="${j}" class="${btn}">✕</button></div>`).join('')}
           <button data-act="tile-add" data-i="${i}" class="${btn} self-start ml-4">+ Rubrique</button></div>`).join('')}
@@ -2436,6 +2437,12 @@
           commitSections();
         } catch (err) { showToast('Image illisible.', true); }
         return;
+      }
+      if (ds.mv !== undefined) {
+        const [from, at] = ds.mv.split(':').map(Number);
+        const to = Number(e.target.value);
+        if (to !== from) appState.sections[to].tiles.push(appState.sections[from].tiles.splice(at, 1)[0]);
+        return commitSections();
       }
       const { s: i, f, t } = ds;
       if (i === undefined) return;
