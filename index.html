@@ -122,6 +122,7 @@
         <h1 class="font-bold text-white mr-auto">Dossiers du personnel</h1>
         <input id="d-search" type="search" placeholder="Rechercher…" class="rounded-lg bg-panel border border-slate-700 px-3 py-1.5 text-xs text-slate-200" />
         <button id="d-restore" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rétablir les dossiers retirés</button>
+        <button id="d-sections" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rubriques</button>
         <button id="d-add" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-crimson text-white">+ Nouveau dossier</button>
         <button id="d-admin" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300"></button>
       </div>
@@ -659,6 +660,7 @@
       }
       appState.members = cleanMembers(appState.members);
       appState.dossiers = cleanDossiers(appState.dossiers);
+      appState.sections = cleanSections(appState.sections);
     }
 
     // Écarte les identifiants et les adresses d'image dangereux
@@ -674,12 +676,24 @@
     function saveState() {
       appState.members = cleanMembers(appState.members);
       appState.dossiers = cleanDossiers(appState.dossiers);
+      appState.sections = cleanSections(appState.sections);
       appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         showToast('Stockage local saturé : utilisez Télécharger index.html ou Export .JSON.', true);
       }
+    }
+
+    function cleanSections(list) {
+      const ok = (v) => /^[\w-]+$/.test(String(v || ''));
+      return (Array.isArray(list) ? list : []).filter((x) => x && ok(x.id)).map((x) => ({
+        id: x.id, name: String(x.name || 'Panneau').slice(0, 60),
+        color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#a47c48',
+        size: x.size === 'half' ? 'half' : 'full',
+        cols: Math.min(8, Math.max(1, parseInt(x.cols, 10) || 4)),
+        tiles: (Array.isArray(x.tiles) ? x.tiles : []).filter((t) => t && ok(t.id)).map((t) => ({ id: t.id, name: String(t.name || 'Rubrique').slice(0, 60) }))
+      }));
     }
 
     function cleanDossiers(list) {
@@ -689,6 +703,7 @@
         level: Math.min(99, Math.max(0, parseInt(d.level, 10) || 0)),
         sex: ['H', 'F'].includes(d.sex) ? d.sex : '', age: str(d.age, 12),
         group: ['top', 'mid', 'bottom'].includes(d.group) ? d.group : 'auto',
+        tile: /^[\w-]+$/.test(String(d.tile || '')) ? d.tile : '',
         color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '',
         photo: typeof d.photo === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i.test(d.photo) ? d.photo : null,
         bio: str(d.bio, 5000), notes: str(d.notes, 2000)
@@ -1753,7 +1768,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed.members)) throw new Error('Format invalide');
-          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, dossiers: parsed.dossiers || appState.dossiers, dossierOrder: parsed.dossierOrder || appState.dossierOrder, adminHash: appState.adminHash };
+          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, dossiers: parsed.dossiers || appState.dossiers, dossierOrder: parsed.dossierOrder || appState.dossierOrder, sections: parsed.sections || appState.sections, adminHash: appState.adminHash };
           saveState();
           renderTree();
           showToast('Sauvegarde .JSON importée avec succès.');
@@ -1789,6 +1804,7 @@
         branches: appState.branches,
         dossiers: appState.dossiers,
         dossierOrder: appState.dossierOrder,
+        sections: appState.sections,
         adminHash: appState.adminHash,
         updatedAt: Date.now()
       }).replace(/<\/script/gi, '<\\/script');
@@ -1841,7 +1857,7 @@
         const end = html.indexOf('/*__EMBEDDED_DATA_END__*/');
         if (start === -1 || end === -1) throw new Error('marqueurs absents');
 
-        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, dossiers: appState.dossiers, dossierOrder: appState.dossierOrder, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, dossiers: appState.dossiers, dossierOrder: appState.dossierOrder, sections: appState.sections, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
         const updated = html.slice(0, start + startMarker.length) + data + html.slice(end);
         const content = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -2042,6 +2058,7 @@
     // =========================================================================
     var dFilter = 'all';
     var dQuery = '';
+    var dView = null; // null = page des rubriques ; sinon { tile } ou { sec }
 
     // Chaque personne de l'arbre a automatiquement son dossier, tenu à jour
     function syncDossiers() {
@@ -2076,8 +2093,32 @@
 
       document.getElementById('d-filters').classList.toggle('hidden', depts.length === 0);
 
+      const hub = appState.sections.length > 0 && !dView && !dQuery.trim();
+      document.getElementById('d-filters').classList.toggle('hidden', depts.length === 0 || hub);
+      document.getElementById('d-sections').classList.toggle('hidden', !isAdmin);
+      if (hub) {
+        document.getElementById('d-grid').innerHTML = renderHub(list);
+        return;
+      }
+      let scope = list;
+      let backBar = '';
+      if (appState.sections.length) {
+        const valid = new Set(appState.sections.flatMap((x) => x.tiles.map((t) => t.id)));
+        let title = 'Tous les dossiers';
+        if (!dQuery.trim() && dView && dView.tile === 'none') { scope = list.filter((d) => !valid.has(d.tile)); title = 'Sans rubrique'; }
+        else if (!dQuery.trim() && dView && dView.tile) {
+          scope = list.filter((d) => d.tile === dView.tile);
+          title = appState.sections.flatMap((x) => x.tiles).find((t) => t.id === dView.tile)?.name || title;
+        } else if (!dQuery.trim() && dView && dView.sec) {
+          const sec = appState.sections.find((x) => x.id === dView.sec);
+          const ids = sec ? sec.tiles.map((t) => t.id) : [];
+          scope = list.filter((d) => ids.includes(d.tile));
+          title = sec ? sec.name : title;
+        }
+        backBar = `<div class="flex items-center gap-3"><button data-back class="px-3 py-1.5 rounded-lg text-xs border border-slate-700 text-slate-300">← Rubriques</button><h2 class="font-bold text-white">${escapeHtml(title)}</h2></div>`;
+      }
       const q = dQuery.trim().toLowerCase();
-      const groups = groupDossiers(list);
+      const groups = groupDossiers(scope);
       const keep = (d) => (dFilter === 'all' || d.dept === dFilter) && (!q || `${d.name} ${d.dept}`.toLowerCase().includes(q));
       const card = (d, i, mid, count) => {
         const color = d.color || autoColor(d.level);
@@ -2100,10 +2141,30 @@
         return shown.length ? `<section><h2 class="text-sm font-bold text-slate-200 mb-3">${title} <span class="font-normal text-xs text-slate-500">${hint}</span></h2>
           <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${shown.map((d, i) => card(d, i, mid, shown.length)).join('')}</div></section>` : '';
       };
-      document.getElementById('d-grid').innerHTML = section('Doyennes', '— les 5 femmes les plus âgées', groups.top, false)
+      const body = section('Doyennes', '— les 5 femmes les plus âgées', groups.top, false)
         + section('Cercle central', isAdmin ? '— organisez avec ◀ ▶ du plus au moins important' : '', groups.mid, true)
         + section('Hommes', '— du plus âgé au plus jeune', groups.bottom, false)
-        || '<p class="text-sm text-slate-500">Aucun dossier.</p>';
+        ;
+      document.getElementById('d-grid').innerHTML = backBar + (body || '<p class="text-sm text-slate-500">Aucun dossier.</p>');
+    }
+
+    // Page d'accueil des dossiers : panneaux et rubriques avec leur nombre de fiches
+    function renderHub(list) {
+      const count = (ids) => list.filter((d) => ids.includes(d.tile)).length;
+      const fiches = (n) => `${n} fiche${n > 1 ? 's' : ''}`;
+      const valid = new Set(appState.sections.flatMap((x) => x.tiles.map((t) => t.id)));
+      const loose = list.filter((d) => !valid.has(d.tile)).length;
+      const tile = (attr, name, n, width) => `<button ${attr} class="rounded-xl border border-slate-700/70 bg-black/55 hover:border-slate-300 transition-colors p-3 min-h-[84px] flex flex-col items-center justify-center text-center" style="flex:0 0 ${width}">
+        <span class="font-bold text-white text-sm">${escapeHtml(name)}</span><span class="text-xs text-slate-300 mt-1">${fiches(n)}</span></button>`;
+      const panels = appState.sections.map((sec) => {
+        const width = `calc((100% - ${(sec.cols - 1) * 12}px) / ${sec.cols})`;
+        const total = count(sec.tiles.map((t) => t.id));
+        return `<section style="flex:1 1 ${sec.size === 'half' ? 'calc(50% - 8px)' : '100%'};min-width:280px;border-left:14px solid ${sec.color};border-right:14px solid ${sec.color};border-radius:14px;background:linear-gradient(180deg, ${sec.color}40, #0b0d12 75%);padding:16px 14px">
+          <button data-sec="${sec.id}" class="block mx-auto text-center"><h2 class="text-xl font-bold text-white">${escapeHtml(sec.name)}</h2><p class="text-xs text-slate-300">${fiches(total)}</p></button>
+          <div class="flex flex-wrap justify-center mt-3" style="gap:12px">${sec.tiles.map((t) => tile(`data-tile="${t.id}"`, t.name, count([t.id]), width)).join('') || '<p class="text-xs text-slate-500">Aucune rubrique.</p>'}</div></section>`;
+      }).join('');
+      const extra = loose ? `<section class="w-full flex justify-center">${tile('data-tile="none"', 'Sans rubrique', loose, '220px')}</section>` : '';
+      return `<div class="flex flex-wrap gap-4">${panels}${extra}</div>`;
     }
 
     const autoColor = (n) => (n >= 3 ? '#f87171' : n >= 1 ? '#fbbf24' : '#4ade80');
@@ -2129,6 +2190,12 @@
       renderDossiers();
     });
     document.getElementById('d-grid').addEventListener('click', (e) => {
+      const nav = e.target.closest('[data-tile],[data-sec],[data-back]');
+      if (nav) {
+        dView = nav.dataset.back !== undefined ? null : nav.dataset.tile ? { tile: nav.dataset.tile } : { sec: nav.dataset.sec };
+        if (nav.dataset.back !== undefined) { dQuery = ''; document.getElementById('d-search').value = ''; }
+        return renderDossiers();
+      }
       const sexBtn = e.target.closest('[data-sex]');
       const moveBtn = e.target.closest('[data-move]');
       if (isAdmin && sexBtn) {
@@ -2158,13 +2225,75 @@
     });
     document.getElementById('d-admin').addEventListener('click', () => document.getElementById('admin-auth-btn').click());
 
+    function openSections() {
+      let panel = document.getElementById('sections-panel');
+      const scroll = panel ? panel.firstElementChild.scrollTop : 0;
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'sections-panel';
+        panel.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80';
+        document.body.appendChild(panel);
+        panel.addEventListener('click', onSectionsClick);
+        panel.addEventListener('change', onSectionsChange);
+      }
+      const btn = 'px-2 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200';
+      const field = 'rounded-lg bg-obsidian border border-slate-700 px-2 py-1 text-xs text-slate-200';
+      const secs = appState.sections;
+      panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto p-5 flex flex-col gap-4">
+        <div class="flex justify-between"><h3 class="font-bold text-white">Panneaux et rubriques</h3><button data-act="close" class="${btn}">Fermer</button></div>
+        <p class="text-[11px] text-slate-500">Un panneau regroupe des rubriques (ex : Cabinet, Conseil, Départements). Placez ensuite chaque dossier dans une rubrique depuis sa fiche.</p>
+        ${secs.map((sec, i) => `<div class="rounded-xl border border-slate-800 p-3 flex flex-col gap-2" style="border-left:6px solid ${sec.color}">
+          <div class="flex flex-wrap items-center gap-2">
+            <input data-s="${i}" data-f="name" value="${escapeHtml(sec.name)}" class="${field} flex-1 min-w-[8rem]" />
+            <input data-s="${i}" data-f="color" type="color" value="${sec.color}" class="h-7 w-9 bg-obsidian rounded" />
+            <select data-s="${i}" data-f="size" class="${field}"><option value="full" ${sec.size === 'full' ? 'selected' : ''}>Pleine largeur</option><option value="half" ${sec.size === 'half' ? 'selected' : ''}>Demi-largeur</option></select>
+            <label class="text-xs text-slate-300">par ligne <input data-s="${i}" data-f="cols" type="number" min="1" max="8" value="${sec.cols}" class="${field} w-14" /></label>
+            <button data-act="sec-up" data-i="${i}" class="${btn}">▲</button><button data-act="sec-down" data-i="${i}" class="${btn}">▼</button><button data-act="sec-del" data-i="${i}" class="${btn}">✕</button></div>
+          ${sec.tiles.map((t, j) => `<div class="flex items-center gap-2 pl-4">
+            <input data-s="${i}" data-t="${j}" value="${escapeHtml(t.name)}" class="${field} flex-1" />
+            <button data-act="tile-up" data-i="${i}" data-j="${j}" class="${btn}">▲</button><button data-act="tile-down" data-i="${i}" data-j="${j}" class="${btn}">▼</button><button data-act="tile-del" data-i="${i}" data-j="${j}" class="${btn}">✕</button></div>`).join('')}
+          <button data-act="tile-add" data-i="${i}" class="${btn} self-start ml-4">+ Rubrique</button></div>`).join('')}
+        <button data-act="sec-add" class="px-3 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">+ Nouveau panneau</button>
+      </div>`;
+      panel.firstElementChild.scrollTop = scroll;
+    }
+
+    const newId = () => `s${[...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    const swap = (arr, i, j) => { if (j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]]; };
+    const commitSections = () => { saveState(); renderDossiers(); openSections(); };
+
+    function onSectionsClick(e) {
+      const { act, i, j } = e.target.dataset;
+      const secs = appState.sections;
+      if (act === 'close') return document.getElementById('sections-panel').remove();
+      if (act === 'sec-add') secs.push({ id: newId(), name: 'Nouveau panneau', color: '#a47c48', size: 'full', cols: 4, tiles: [] });
+      else if (act === 'tile-add') secs[i].tiles.push({ id: newId(), name: 'Nouvelle rubrique' });
+      else if (act === 'sec-up') swap(secs, +i, +i - 1);
+      else if (act === 'sec-down') swap(secs, +i, +i + 1);
+      else if (act === 'tile-up') swap(secs[i].tiles, +j, +j - 1);
+      else if (act === 'tile-down') swap(secs[i].tiles, +j, +j + 1);
+      else if (act === 'sec-del') return openConfirm(`Supprimer le panneau « ${secs[i].name} » et ses rubriques ? (les dossiers restent)`, () => { secs.splice(+i, 1); dView = null; commitSections(); });
+      else if (act === 'tile-del') return openConfirm('Supprimer cette rubrique ? (les dossiers restent)', () => { secs[i].tiles.splice(+j, 1); dView = null; commitSections(); });
+      else return;
+      commitSections();
+    }
+
+    function onSectionsChange(e) {
+      const { s: i, f, t } = e.target.dataset;
+      if (i === undefined) return;
+      if (t !== undefined) appState.sections[i].tiles[t].name = e.target.value.trim() || 'Rubrique';
+      else appState.sections[i][f] = f === 'cols' ? Math.min(8, Math.max(1, parseInt(e.target.value, 10) || 4)) : (f === 'name' ? e.target.value.trim() || 'Panneau' : e.target.value);
+      commitSections();
+    }
+    document.getElementById('d-sections').addEventListener('click', openSections);
+
     function openDossier(id) {
       document.getElementById('dossier-modal')?.remove();
       const raw = appState.dossiers.find((x) => x.id === id);
       const found = raw && dview(raw);
       if (id && !found) return;
       const linked = !!(raw && raw.memberId);
-      const d = found ? { ...found } : { id: `d${[...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('')}`, name: '', dept: '', level: 0, banner: '', star: false, photo: null, bio: '', notes: '' };
+      const d = found ? { ...found } : { id: `d${[...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('')}`, tile: dView && dView.tile && dView.tile !== 'none' ? dView.tile : '', name: '', dept: '', level: 0, banner: '', star: false, photo: null, bio: '', notes: '' };
       const input = 'w-full rounded-lg bg-obsidian border border-slate-700 px-2.5 py-2 text-sm text-slate-200';
       const label = 'block font-mono text-[10.5px] uppercase text-slate-400 mb-1';
       const modal = document.createElement('div');
@@ -2182,6 +2311,7 @@
           <div><label class="${label}">Couleur de la pastille</label><div class="flex items-center gap-2"><input id="e-color" type="color" class="h-9 w-12 bg-obsidian rounded" /><label class="text-xs text-slate-300 flex items-center gap-1"><input id="e-autocolor" type="checkbox" /> automatique</label></div></div>
           <div><label class="${label}">Sexe</label><select id="e-sex" class="${input}"><option value="">—</option><option value="H">Homme</option><option value="F">Femme</option></select></div>
           <div><label class="${label}">Âge (ex : 34 ans)</label><input id="e-age" class="${input}" /></div>
+          <div class="col-span-2"><label class="${label}">Rubrique</label><select id="e-tile" class="${input}"><option value="">— aucune —</option>${appState.sections.map((sec) => `<optgroup label="${escapeHtml(sec.name)}">${sec.tiles.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
           <div class="col-span-2"><label class="${label}">Groupe</label><select id="e-group" class="${input}"><option value="auto">Automatique (selon sexe et âge)</option><option value="top">Haut — doyennes</option><option value="mid">Milieu — ordre libre</option><option value="bottom">Bas — hommes</option></select></div>
           <div><label class="${label}">Bandeau (ex : PLUS EN FONCTION)</label><input id="e-banner" class="${input}" /></div>
           <label class="flex items-center gap-2 text-xs text-slate-300 pt-6"><input id="e-star" type="checkbox" /> ★ Mise en avant</label>
@@ -2213,7 +2343,7 @@
         const set = (sel, v) => { if ($(sel)) $(sel).value = v; };
         set('#e-name', d.name); set('#e-dept', d.dept); set('#e-level', d.level); set('#e-banner', d.banner);
         set('#e-bio', d.bio); set('#e-notes', d.notes);
-        set('#e-sex', d.sex || ''); set('#e-age', d.age || ''); set('#e-group', d.group || 'auto');
+        set('#e-tile', d.tile || ''); set('#e-sex', d.sex || ''); set('#e-age', d.age || ''); set('#e-group', d.group || 'auto');
         set('#e-color', d.color || autoColor(Number(d.level) || 0));
         $('#e-autocolor').checked = !d.color;
         $('#e-star').checked = d.star;
@@ -2243,7 +2373,7 @@
         }
         if (act === 'save') {
           const val = (sel, fallback) => ($(sel) ? $(sel).value.trim() : fallback);
-          const common = { dept: val('#e-dept', ''), level: $('#e-level').value, star: $('#e-star').checked, banner: val('#e-banner', ''), sex: val('#e-sex', ''), group: val('#e-group', 'auto'), color: $('#e-autocolor').checked ? '' : $('#e-color').value };
+          const common = { dept: val('#e-dept', ''), level: $('#e-level').value, star: $('#e-star').checked, banner: val('#e-banner', ''), tile: val('#e-tile', ''), sex: val('#e-sex', ''), group: val('#e-group', 'auto'), color: $('#e-autocolor').checked ? '' : $('#e-color').value };
           if (linked) {
             const person = getMember(raw.memberId);
             const name = val('#e-name', '');
