@@ -114,6 +114,21 @@
     </div>
   </section>
 
+  <!-- PAGE DOSSIERS -->
+  <section id="dossiers-page" class="hidden fixed inset-0 z-[46] overflow-y-auto bg-obsidian">
+    <div class="sticky top-0 z-10 bg-obsidian/95 backdrop-blur border-b border-slate-800 px-5 py-3 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="#accueil" class="text-xs text-slate-300 hover:text-white">← Accueil</a>
+        <h1 class="font-bold text-white mr-auto">Dossiers du personnel</h1>
+        <input id="d-search" type="search" placeholder="Rechercher…" class="rounded-lg bg-panel border border-slate-700 px-3 py-1.5 text-xs text-slate-200" />
+        <button id="d-add" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-crimson text-white">+ Nouveau dossier</button>
+        <button id="d-admin" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300"></button>
+      </div>
+      <div id="d-filters" class="flex flex-wrap gap-2"></div>
+    </div>
+    <div id="d-grid" class="p-5 grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))"></div>
+  </section>
+
   <!-- BARRE SUPÉRIEURE -->
   <header class="z-30 bg-anthracite/95 backdrop-blur-md border-b border-slate-800/90 px-4 py-2.5 shadow-lg shrink-0">
     <div class="max-w-[1700px] mx-auto flex flex-col gap-2.5">
@@ -148,6 +163,7 @@
             <span>Lien Mentor / Apprenti</span>
           </button>
 
+          <button id="btn-account" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-obsidian text-slate-300 hover:text-white">👤 Connexion</button>
           <a href="#accueil" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-obsidian text-slate-300 hover:text-white">🏠 Accueil</a>
 
           <!-- Bouton discret Mode Admin -->
@@ -170,6 +186,7 @@
           <button id="btn-generations" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Générations</button>
           <button id="btn-links" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Liens de parenté</button>
           <button id="btn-branches" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Branches</button>
+          <button id="btn-access" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Accès &amp; niveaux</button>
           <button id="btn-change-pass" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-obsidian hover:bg-slate-800 text-slate-300 border border-slate-700 transition-colors">
             Changer le mot de passe
           </button>
@@ -642,11 +659,15 @@
         appState.adminHash = await getDefaultAdminHash();
       }
       appState.members = cleanMembers(appState.members);
+      appState.accounts = cleanAccounts(appState.accounts);
+      appState.dossiers = cleanDossiers(appState.dossiers);
     }
 
     // Écarte les identifiants et les adresses d'image dangereux
     function cleanMembers(list) {
       return list.filter((m) => m && /^[\w-]+$/.test(m.id)).map((m) => {
+        m.level = Math.min(6, Math.max(1, Number(m.level) || 1));
+        m.detail = Math.min(6, Math.max(1, Number(m.detail) || 1));
         const ok = typeof m.photo === 'string' &&
           /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i.test(m.photo);
         if (!ok) m.photo = null;
@@ -656,12 +677,39 @@
 
     function saveState() {
       appState.members = cleanMembers(appState.members);
+      appState.accounts = cleanAccounts(appState.accounts);
+      appState.dossiers = cleanDossiers(appState.dossiers);
+      if (!isAdmin) return; // seul l'admin enregistre l'arbre sur cet appareil
       appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         showToast('Stockage local saturé : utilisez Télécharger index.html ou Export .JSON.', true);
       }
+    }
+
+    // Niveaux d'accès : 1 = visiteur ... 6 = administrateur
+    let account = null; // compte joueur connecté
+    let previewLevel = null; // aperçu admin
+    const viewLevel = () => (isAdmin ? (previewLevel || 6) : (account ? account.level : 1));
+    const isOwner = (m) => !isAdmin && !!account && account.memberId === m.id;
+    const canSee = (m) => isOwner(m) || viewLevel() >= (m.level || 1);
+    const canDetail = (m) => isOwner(m) || (canSee(m) && viewLevel() >= (m.detail || 1));
+    const canEdit = (m) => isAdmin || isOwner(m);
+
+    function cleanDossiers(list) {
+      const str = (v, n) => String(v ?? '').slice(0, n);
+      return (Array.isArray(list) ? list : []).filter((d) => d && /^[\w-]+$/.test(d.id)).map((d) => ({
+        id: d.id, name: str(d.name, 80), dept: str(d.dept, 60), banner: str(d.banner, 40), star: !!d.star,
+        level: Math.min(9, Math.max(0, parseInt(d.level, 10) || 0)),
+        photo: typeof d.photo === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i.test(d.photo) ? d.photo : null,
+        bio: str(d.bio, 5000), notes: str(d.notes, 2000)
+      }));
+    }
+
+    function cleanAccounts(list) {
+      return (Array.isArray(list) ? list : []).filter((a) => a && /^[\w-]+$/.test(a.id) && /^[0-9a-f]{64}$/.test(a.hash))
+        .map((a) => ({ id: a.id, name: String(a.name || 'Joueur').slice(0, 40), level: Math.min(5, Math.max(1, Number(a.level) || 1)), memberId: a.memberId || null, hash: a.hash }));
     }
 
     function getMember(id) {
@@ -706,7 +754,7 @@
       const placed = {}; // centre horizontal des personnes déjà placées
 
       appState.generations.forEach((_, i) => {
-        const row = appState.members.filter((m) => m.gen === i + 1);
+        const row = appState.members.filter((m) => m.gen === i + 1 && canSee(m));
         if (!row.length) return;
         const oldX = (m) => (nodePositions[m.id] ? nodePositions[m.id].x : 1e6);
         row.sort((a, b) => oldX(a) - oldX(b));
@@ -750,7 +798,8 @@
         });
       });
 
-      const all = appState.members.map((m) => nodePositions[m.id]);
+      appState.members.forEach((m) => { if (!canSee(m)) delete nodePositions[m.id]; });
+      const all = appState.members.filter(canSee).map((m) => nodePositions[m.id]);
       const offset = 220 - Math.min(0, ...all.map((c) => c.x));
       all.forEach((c) => { c.x += offset; });
     }
@@ -766,7 +815,7 @@
       labelsContainer.innerHTML = '';
       nodePositions = {};
 
-      document.getElementById('member-count-badge').textContent = `${appState.members.length} DOSSIERS`;
+      document.getElementById('member-count-badge').textContent = `${appState.members.filter(canSee).length} DOSSIERS`;
 
       // Séparation des membres par niveau
       const ericChildren = appState.members.filter((m) => m.branch === 'enfants_eric_susy' && !m.spouseOf);
@@ -918,11 +967,12 @@
           ? 'border-t-2 border-t-crimson'
           : 'border-t-2 border-t-slate-600';
 
-      const photoContent = m.photo
+      const full = canDetail(m);
+      const photoContent = m.photo && full
         ? `<img src="${m.photo}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover" />`
         : `<div class="flex flex-col items-center justify-center text-center p-2">
              <span class="font-mono text-xl font-bold text-slate-500 leading-none mb-1">${escapeHtml(getInitials(m.name))}</span>
-             <span class="text-[9.5px] text-slate-500 font-medium">Aucun portrait</span>
+             <span class="text-[9.5px] text-slate-500 font-medium">${full ? 'Aucun portrait' : '🔒 Classifié'}</span>
            </div>`;
 
       return `
@@ -934,14 +984,14 @@
           <div class="relative h-[122px] w-full bg-obsidian flex items-center justify-center overflow-hidden border-b border-slate-800">
             ${photoContent}
             <div class="absolute top-2 right-2">${getStatusBadgeHTML(m.status)}</div>
-            ${m.alias ? `<div class="absolute bottom-1.5 left-1.5 max-w-[174px] truncate px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm border border-slate-700/80 font-mono text-[9.5px] text-rose-300">${escapeHtml(m.alias)}</div>` : ''}
+            ${m.alias && full ? `<div class="absolute bottom-1.5 left-1.5 max-w-[174px] truncate px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm border border-slate-700/80 font-mono text-[9.5px] text-rose-300">${escapeHtml(m.alias)}</div>` : ''}
           </div>
           <div class="p-3 flex flex-col gap-1">
             <div class="flex items-baseline justify-between gap-1">
               <h3 class="text-[13px] font-bold text-slate-100 leading-tight truncate">${escapeHtml(m.name)}</h3>
-              <span class="font-mono text-[10px] text-slate-400 shrink-0">${escapeHtml(m.age || '')}</span>
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${full ? escapeHtml(m.age || '') : ''}</span>
             </div>
-            <p class="text-[11px] text-slate-400 leading-snug line-clamp-2 min-h-[28px]">${escapeHtml(m.role || '—')}</p>
+            <p class="text-[11px] text-slate-400 leading-snug line-clamp-2 min-h-[28px]">${full ? escapeHtml(m.role || '—') : '🔒 Accès restreint'}</p>
           </div>
         </div>
       `;
@@ -1227,6 +1277,7 @@
           el.classList.remove('flex');
         }
       });
+      renderDossiers();
     }
 
     const authModal = document.getElementById('auth-modal');
@@ -1253,7 +1304,9 @@
       if (isAdmin) {
         isAdmin = false;
         isEditingMember = false;
+        previewLevel = null;
         updateAdminUI();
+        renderTree();
         if (activeMemberId) syncModalView();
         showToast('Mode Admin verrouillé (lecture seule).');
       } else {
@@ -1274,6 +1327,7 @@
           authModal.classList.add('hidden');
           authModal.classList.remove('flex');
           updateAdminUI();
+          renderTree();
           showToast('Mode Administrateur activé.');
         } else {
           authErr.textContent = 'Mot de passe incorrect.';
@@ -1354,12 +1408,14 @@
     function syncModalView() {
       const m = getMember(activeMemberId);
       if (!m) return;
+      const full = canDetail(m);
+      const lock = `🔒 Informations classifiées — niveau ${Math.max(m.detail || 1, m.level || 1)} requis.`;
 
       // Portrait
       const imgEl = document.getElementById('modal-photo-img');
       const phEl = document.getElementById('modal-photo-placeholder');
       const rmBtn = document.getElementById('modal-photo-remove-btn');
-      if (m.photo) {
+      if (m.photo && full) {
         imgEl.src = m.photo;
         imgEl.classList.remove('hidden');
         phEl.classList.add('hidden');
@@ -1374,23 +1430,23 @@
 
       // Badge statut
       document.getElementById('modal-status-badge').innerHTML = getStatusBadgeHTML(m.status);
-      document.getElementById('modal-age').textContent = m.age || '—';
-      document.getElementById('modal-category').textContent = m.category || '—';
-      document.getElementById('modal-status-text').textContent = m.status || 'vivant';
+      document.getElementById('modal-age').textContent = full ? (m.age || '—') : '—';
+      document.getElementById('modal-category').textContent = full ? (m.category || '—') : '—';
+      document.getElementById('modal-status-text').textContent = full ? (m.status || 'vivant') : '—';
 
       // Identité
       document.getElementById('modal-name').textContent = m.name;
       const aliasEl = document.getElementById('modal-alias');
-      if (m.alias) { aliasEl.textContent = m.alias; aliasEl.classList.remove('hidden'); }
+      if (m.alias && full) { aliasEl.textContent = m.alias; aliasEl.classList.remove('hidden'); }
       else aliasEl.classList.add('hidden');
-      document.getElementById('modal-role-display').textContent = m.role || '—';
+      document.getElementById('modal-role-display').textContent = full ? (m.role || '—') : '—';
 
       // Liens cliquables
       const relBox = document.getElementById('modal-relations');
       relBox.innerHTML = '';
       getRelationsFor(m).forEach((rel) => {
         const target = getMember(rel.id);
-        if (!target) return;
+        if (!target || !canSee(target)) return;
         const btn = document.createElement('button');
         btn.className = rel.special
           ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 border border-amber-500/40 text-amber-200 hover:bg-amber-500/25 transition-colors'
@@ -1401,12 +1457,12 @@
       });
 
       // Bio, Spécialisations, Notes
-      document.getElementById('modal-bio').textContent = m.bio || 'Aucune biographie rédigée.';
-      document.getElementById('modal-notes').textContent = m.notes || 'Aucune note.';
+      document.getElementById('modal-bio').textContent = full ? (m.bio || 'Aucune biographie rédigée.') : lock;
+      document.getElementById('modal-notes').textContent = full ? (m.notes || 'Aucune note.') : lock;
 
       const specsBox = document.getElementById('modal-specs');
       specsBox.innerHTML = '';
-      if (m.specializations && m.specializations.length > 0) {
+      if (full && m.specializations && m.specializations.length > 0) {
         m.specializations.forEach((s) => {
           const tag = document.createElement('span');
           tag.className = 'px-2.5 py-1 rounded-md text-xs font-mono bg-crimson/15 border border-crimson/40 text-rose-200';
@@ -1414,7 +1470,7 @@
           specsBox.appendChild(tag);
         });
       } else {
-        specsBox.innerHTML = '<span class="text-xs text-slate-500 italic">Aucune spécialisation renseignée.</span>';
+        specsBox.innerHTML = `<span class="text-xs text-slate-500 italic">${full ? 'Aucune spécialisation renseignée.' : '🔒 Classifié'}</span>`;
       }
 
       // Affichage Mode Lecture vs Édition
@@ -1434,6 +1490,22 @@
         document.getElementById('edit-notes').value = m.notes || '';
       }
       updateAdminUI();
+
+      // Un joueur connecté peut modifier sa propre biographie et sa photo
+      const own = isOwner(m);
+      if (own) {
+        const photoBox = document.getElementById('modal-photo-input').parentElement;
+        photoBox.classList.remove('hidden');
+        photoBox.classList.add('flex');
+        document.getElementById('modal-photo-remove-btn').classList.toggle('hidden', !m.photo);
+        const editBtn = document.getElementById('modal-edit-btn');
+        editBtn.classList.remove('hidden');
+        editBtn.textContent = isEditingMember ? 'Annuler' : 'Modifier ma biographie';
+      }
+      [...document.getElementById('modal-edit-sections').children].forEach((c) => {
+        const keep = c.contains(document.getElementById('edit-bio')) || c.contains(document.getElementById('edit-save-btn'));
+        c.classList.toggle('hidden', own && !keep);
+      });
     }
 
     document.getElementById('modal-close-btn').addEventListener('click', closeMemberModal);
@@ -1444,7 +1516,15 @@
 
     document.getElementById('edit-save-btn').addEventListener('click', () => {
       const m = getMember(activeMemberId);
-      if (!m) return;
+      if (!m || !canEdit(m)) return;
+      if (!isAdmin) {
+        m.bio = document.getElementById('edit-bio').value.trim();
+        persistChange();
+        isEditingMember = false;
+        renderTree();
+        syncModalView();
+        return showToast("Biographie enregistrée sur cet appareil. Cliquez sur votre nom en haut pour l'exporter et l'envoyer à l'admin.");
+      }
       m.name = document.getElementById('edit-name').value.trim() || m.name;
       m.alias = document.getElementById('edit-alias').value.trim();
       m.age = document.getElementById('edit-age').value.trim();
@@ -1455,7 +1535,7 @@
       m.specializations = document.getElementById('edit-specs').value.split(',').map((s) => s.trim()).filter(Boolean);
       m.notes = document.getElementById('edit-notes').value.trim();
 
-      saveState();
+      persistChange();
       isEditingMember = false;
       renderTree();
       syncModalView();
@@ -1467,7 +1547,7 @@
       if (!m) return;
       openConfirm(`Supprimer définitivement le dossier de « ${m.name} » ?`, () => {
         appState.members = appState.members.filter((x) => x.id !== m.id);
-        saveState();
+        persistChange();
         closeMemberModal();
         renderTree();
         showToast('Membre supprimé.');
@@ -1480,9 +1560,9 @@
     modalPhotoInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       const m = getMember(activeMemberId);
-      if (!file || !m) return;
+      if (!file || !m || !canEdit(m)) return;
       m.photo = await compressImageFile(file);
-      saveState();
+      persistChange();
       renderTree();
       syncModalView();
       showToast('Portrait importé et compressé.');
@@ -1492,10 +1572,10 @@
     document.getElementById('modal-photo-url-btn').addEventListener('click', () => {
       const url = document.getElementById('modal-photo-url-input').value.trim();
       const m = getMember(activeMemberId);
-      if (!url || !m) return;
+      if (!url || !m || !canEdit(m)) return;
       m.photo = url;
       document.getElementById('modal-photo-url-input').value = '';
-      saveState();
+      persistChange();
       renderTree();
       syncModalView();
       showToast('URL du portrait enregistrée.');
@@ -1503,9 +1583,9 @@
 
     document.getElementById('modal-photo-remove-btn').addEventListener('click', () => {
       const m = getMember(activeMemberId);
-      if (!m) return;
+      if (!m || !canEdit(m)) return;
       m.photo = null;
-      saveState();
+      persistChange();
       renderTree();
       syncModalView();
       showToast('Portrait retiré.');
@@ -1719,7 +1799,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed.members)) throw new Error('Format invalide');
-          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, adminHash: appState.adminHash };
+          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, accounts: parsed.accounts || appState.accounts, dossiers: parsed.dossiers || appState.dossiers, adminHash: appState.adminHash };
           saveState();
           renderTree();
           showToast('Sauvegarde .JSON importée avec succès.');
@@ -1753,6 +1833,8 @@
         generations: appState.generations,
         links: appState.links,
         branches: appState.branches,
+        accounts: appState.accounts,
+        dossiers: appState.dossiers,
         adminHash: appState.adminHash,
         updatedAt: Date.now()
       }).replace(/<\/script/gi, '<\\/script');
@@ -1805,7 +1887,7 @@
         const end = html.indexOf('/*__EMBEDDED_DATA_END__*/');
         if (start === -1 || end === -1) throw new Error('marqueurs absents');
 
-        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, accounts: appState.accounts, dossiers: appState.dossiers, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
         const updated = html.slice(0, start + startMarker.length) + data + html.slice(end);
         const content = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1969,6 +2051,225 @@
     document.getElementById('btn-branches').addEventListener('click', openBranches);
 
     // =========================================================================
+    // COMPTES JOUEURS ET NIVEAUX D'ACCÈS
+    // =========================================================================
+    const BTN = 'px-2 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200';
+    const FIELD = 'rounded-lg bg-obsidian border border-slate-700 px-2 py-1 text-xs text-slate-200';
+    const normCode = (c) => String(c).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const hashCode = (id, code) => sha256Hex(`${id}:${normCode(code)}`);
+
+    function newCode() {
+      const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      const raw = [...crypto.getRandomValues(new Uint8Array(16))].map((n) => letters[n % letters.length]).join('');
+      return raw.match(/.{4}/g).join('-');
+    }
+
+    function updateAccountBtn() {
+      document.getElementById('btn-account').textContent = account ? `👤 ${account.name} · niv. ${account.level}` : '👤 Connexion';
+    }
+
+    function persistChange() {
+      if (isAdmin) return saveState();
+      appState.members = cleanMembers(appState.members);
+      const m = account && getMember(account.memberId);
+      if (!m) return;
+      try {
+        localStorage.setItem('site43_draft', JSON.stringify({ accountId: account.id, memberId: m.id, bio: m.bio || '', photo: m.photo || null }));
+      } catch (e) {
+        showToast('Stockage local saturé : choisissez une image plus petite.', true);
+      }
+    }
+
+    function applyDraft() {
+      try {
+        const d = JSON.parse(localStorage.getItem('site43_draft') || 'null');
+        const m = d && account && d.accountId === account.id ? getMember(account.memberId) : null;
+        if (!m) return;
+        if (m.bio === d.bio && (m.photo || null) === d.photo) return localStorage.removeItem('site43_draft');
+        m.bio = d.bio;
+        m.photo = d.photo;
+        appState.members = cleanMembers(appState.members);
+      } catch (e) { /* brouillon illisible : ignoré */ }
+    }
+
+    async function findAccount(code) {
+      for (const a of appState.accounts) if ((await hashCode(a.id, code)) === a.hash) return a;
+      return null;
+    }
+
+    async function restoreSession() {
+      appState.accounts = cleanAccounts(appState.accounts);
+      try {
+        const code = sessionStorage.getItem('site43_code');
+        account = code ? await findAccount(code) : null;
+      } catch (e) { account = null; }
+      applyDraft();
+      updateAccountBtn();
+    }
+
+    function downloadJson(name, data) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    function openAccount() {
+      document.getElementById('account-panel')?.remove();
+      const panel = document.createElement('div');
+      panel.id = 'account-panel';
+      panel.className = 'fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80';
+      const mine = account && getMember(account.memberId);
+      panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-sm p-5 flex flex-col gap-3">
+        <div class="flex justify-between"><h3 class="font-bold text-white">Mon accès</h3><button data-act="close" class="${BTN}">Fermer</button></div>
+        ${account ? `<p class="text-xs text-slate-300">Connecté : <b>${escapeHtml(account.name)}</b> — niveau ${account.level}${mine ? `<br>Votre fiche : ${escapeHtml(mine.name)}` : ''}</p>
+          ${mine ? `<button data-act="export" class="${BTN}">📤 Exporter mes modifications</button>
+          <p class="text-[11px] text-slate-500">Modifiez votre fiche, exportez, puis envoyez le fichier à l'administrateur.</p>` : ''}
+          <button data-act="logout" class="${BTN}">Se déconnecter</button>`
+        : `<input id="code-input" placeholder="Votre code d'accès" autocomplete="off" class="${FIELD} p-2" />
+          <button data-act="login" class="px-3 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">Se connecter</button>
+          <p id="code-error" class="hidden text-xs text-rose-400">Code incorrect.</p>`}
+      </div>`;
+      document.body.appendChild(panel);
+      panel.addEventListener('click', async (e) => {
+        const act = e.target.dataset.act;
+        if (act === 'close') panel.remove();
+        if (act === 'login') {
+          const code = panel.querySelector('#code-input').value;
+          const found = code.trim() ? await findAccount(code) : null;
+          if (!found) return panel.querySelector('#code-error').classList.remove('hidden');
+          account = found;
+          try { sessionStorage.setItem('site43_code', normCode(code)); } catch (err) { /* session non conservée */ }
+          applyDraft();
+          updateAccountBtn();
+          renderTree();
+          panel.remove();
+          showToast(`Bienvenue ${found.name} (niveau ${found.level}).`);
+        }
+        if (act === 'logout') {
+          try { sessionStorage.removeItem('site43_code'); } catch (err) { /* rien */ }
+          location.reload();
+        }
+        if (act === 'export' && mine) {
+          downloadJson(`fiche-${account.name.replace(/\W+/g, '_')}.json`, { type: 'fiche-update', accountId: account.id, bio: mine.bio || '', photo: mine.photo || null });
+          showToast('Fichier exporté : envoyez-le à l\'administrateur.');
+        }
+      });
+      panel.addEventListener('keydown', (e) => { if (e.key === 'Enter') panel.querySelector('[data-act="login"]')?.click(); });
+    }
+    document.getElementById('btn-account').addEventListener('click', openAccount);
+
+    // Panneau administrateur : comptes, niveaux des fiches, aperçu
+    let lastCode = null;
+    function openAccess() {
+      let panel = document.getElementById('access-panel');
+      const scroll = panel ? panel.firstElementChild.scrollTop : 0;
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'access-panel';
+        panel.className = 'fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80';
+        document.body.appendChild(panel);
+        panel.addEventListener('click', onAccessClick);
+        panel.addEventListener('change', onAccessChange);
+      }
+      const nums = (sel, max = 6) => [1, 2, 3, 4, 5, 6].filter((n) => n <= max).map((n) => `<option value="${n}" ${n === sel ? 'selected' : ''}>${n}</option>`).join('');
+      const members = (sel) => `<option value="">— aucune fiche —</option>` + appState.members.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
+      panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto p-5 flex flex-col gap-4">
+        <div class="flex justify-between"><h3 class="font-bold text-white">Accès &amp; niveaux</h3><button data-act="close" class="${BTN}">Fermer</button></div>
+        <p class="text-[11px] text-slate-500">Niveau 1 = visiteur (voit peu), niveau 6 = administrateur. Attention : le fichier du site reste lisible par un visiteur curieux, ne mettez rien de vraiment secret.</p>
+        ${lastCode ? `<div class="rounded-xl border border-emerald-600 bg-emerald-950/50 p-3 text-xs text-emerald-200">Code de <b>${escapeHtml(lastCode.name)}</b> (affiché une seule fois, notez-le) :<br><span class="font-mono text-base select-text">${lastCode.code}</span></div>` : ''}
+
+        <section class="flex flex-col gap-2"><h4 class="text-xs font-semibold text-slate-200">Aperçu</h4>
+          <label class="text-xs text-slate-300">Voir le site comme un niveau <select data-act="preview" class="${FIELD}">${nums(previewLevel || 6)}</select></label></section>
+
+        <section class="flex flex-col gap-2"><h4 class="text-xs font-semibold text-slate-200">Comptes joueurs</h4>
+          ${appState.accounts.map((a, i) => `<div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            <b class="w-24 truncate">${escapeHtml(a.name)}</b>
+            niveau <select data-acc="${i}" data-field="level" class="${FIELD}">${nums(a.level, 5)}</select>
+            <select data-acc="${i}" data-field="memberId" class="${FIELD} max-w-[10rem]">${members(a.memberId)}</select>
+            <button data-act="regen" data-i="${i}" class="${BTN}">Nouveau code</button>
+            <button data-act="remove" data-i="${i}" class="${BTN}">Supprimer</button></div>`).join('') || '<p class="text-xs text-slate-500">Aucun compte.</p>'}
+          <div class="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2">
+            <input id="acc-name" placeholder="Nom du joueur" class="${FIELD}" />
+            niveau <select id="acc-level" class="${FIELD}">${nums(2, 5)}</select>
+            <select id="acc-member" class="${FIELD} max-w-[10rem]">${members()}</select>
+            <button data-act="create" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-crimson text-white">Créer le compte</button></div></section>
+
+        <section class="flex flex-col gap-2"><h4 class="text-xs font-semibold text-slate-200">Modification envoyée par un joueur</h4>
+          <input id="import-update" type="file" accept=".json" class="text-xs text-slate-300" /></section>
+
+        <section class="flex flex-col gap-1"><h4 class="text-xs font-semibold text-slate-200">Niveau requis par fiche</h4>
+          <div class="flex justify-end gap-6 text-[10px] text-slate-500 pr-1"><span>Voir sur l'arbre</span><span>Voir la fiche</span></div>
+          ${appState.members.map((m) => `<div class="flex justify-between items-center gap-2 text-xs text-slate-300">${escapeHtml(m.name)}
+            <span class="flex gap-4"><select data-ml="${m.id}" data-field="level" class="${FIELD}">${nums(m.level)}</select>
+            <select data-ml="${m.id}" data-field="detail" class="${FIELD}">${nums(m.detail)}</select></span></div>`).join('')}</section>
+      </div>`;
+      panel.firstElementChild.scrollTop = scroll;
+    }
+
+    async function onAccessClick(e) {
+      const { act, i } = e.target.dataset;
+      const panel = document.getElementById('access-panel');
+      if (act === 'close') { lastCode = null; return panel.remove(); }
+      if (act === 'create') {
+        const name = panel.querySelector('#acc-name').value.trim();
+        if (!name) return showToast('Donnez un nom au joueur.', true);
+        const id = `a${[...crypto.getRandomValues(new Uint8Array(6))].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+        const code = newCode();
+        appState.accounts.push({ id, name, level: Number(panel.querySelector('#acc-level').value), memberId: panel.querySelector('#acc-member').value || null, hash: await hashCode(id, code) });
+        lastCode = { name, code };
+      } else if (act === 'regen') {
+        const a = appState.accounts[Number(i)];
+        const code = newCode();
+        a.hash = await hashCode(a.id, code);
+        lastCode = { name: a.name, code };
+      } else if (act === 'remove') {
+        appState.accounts.splice(Number(i), 1);
+      } else return;
+      saveState();
+      openAccess();
+    }
+
+    function onAccessChange(e) {
+      const d = e.target.dataset;
+      const value = e.target.value;
+      if (d.act === 'preview') { previewLevel = Number(value) === 6 ? null : Number(value); }
+      else if (d.acc !== undefined) { appState.accounts[Number(d.acc)][d.field] = d.field === 'level' ? Number(value) : (value || null); }
+      else if (d.ml) { getMember(d.ml)[d.field] = Number(value); }
+      else if (e.target.id === 'import-update') { return importUpdate(e.target.files[0]); }
+      else return;
+      saveState();
+      renderTree();
+      openAccess();
+    }
+
+    function importUpdate(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const acc = data.type === 'fiche-update' && appState.accounts.find((a) => a.id === data.accountId);
+          const m = acc && getMember(acc.memberId);
+          if (!m) throw new Error('compte ou fiche introuvable');
+          openConfirm(`Appliquer la biographie et la photo envoyées par ${acc.name} sur la fiche « ${m.name} » ?`, () => {
+            m.bio = String(data.bio || '').slice(0, 5000);
+            m.photo = data.photo;
+            saveState();
+            renderTree();
+            openAccess();
+            showToast('Fiche mise à jour. Pensez à cliquer sur Publier en ligne.');
+          });
+        } catch (err) {
+          showToast(`Fichier invalide (${err.message}).`, true);
+        }
+      };
+      reader.readAsText(file);
+    }
+    document.getElementById('btn-access').addEventListener('click', () => { if (isAdmin) openAccess(); });
+
+    // =========================================================================
     // 13. MODALE DE CONFIRMATION & TOAST
     // =========================================================================
     const confirmModal = document.getElementById('confirm-modal');
@@ -2002,12 +2303,143 @@
     }
 
     // =========================================================================
+    // PAGE DOSSIERS
+    // =========================================================================
+    var dFilter = 'all';
+    var dQuery = '';
+
+    function renderDossiers() {
+      const list = appState.dossiers;
+      if (dFilter !== 'all' && !list.some((d) => d.dept === dFilter)) dFilter = 'all';
+      const depts = [...new Set(list.map((d) => d.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+      const chip = (value, label) => `<button data-dept="${escapeHtml(value)}" class="px-2.5 py-1 rounded-lg text-xs font-medium ${dFilter === value ? 'bg-crimson text-white' : 'bg-panel text-slate-300 border border-slate-700'}">${escapeHtml(label)}</button>`;
+      document.getElementById('d-filters').innerHTML = chip('all', 'Tous') + depts.map((n) => chip(n, n)).join('');
+      document.getElementById('d-add').classList.toggle('hidden', !isAdmin);
+      document.getElementById('d-admin').textContent = isAdmin ? '🔓 Admin actif' : '🔒 Admin';
+
+      const q = dQuery.trim().toLowerCase();
+      const shown = list.filter((d) => (dFilter === 'all' || d.dept === dFilter) && (!q || `${d.name} ${d.dept}`.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      document.getElementById('d-grid').innerHTML = shown.map((d) => {
+        const color = d.level >= 3 ? '#f87171' : d.level >= 1 ? '#fbbf24' : '#4ade80';
+        const bg = d.photo ? `background-image:url('${escapeHtml(d.photo)}');background-size:cover;background-position:center;` : '';
+        return `<button data-d="${d.id}" class="relative h-[190px] rounded-2xl overflow-hidden border border-slate-700/80 bg-panel flex flex-col items-center justify-center gap-2 p-3 text-center hover:border-slate-400 transition-colors" style="${bg}">
+          <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/35 to-black/70"></div>
+          ${d.star ? '<span class="absolute top-2 left-2 text-amber-400 text-xs">★</span>' : ''}
+          <h3 class="relative font-bold text-white text-[17px] leading-tight">${escapeHtml(d.name)}</h3>
+          <span class="relative w-7 h-7 rounded-full border-2 flex items-center justify-center text-[11px] font-bold" style="color:${color};border-color:${color}">${d.level}</span>
+          <span class="relative text-xs text-slate-200">${escapeHtml(d.dept)}</span>
+          ${d.banner ? `<span class="absolute bottom-0 inset-x-0 bg-slate-600/90 text-[10px] font-bold tracking-widest text-slate-100 py-1.5 uppercase">${escapeHtml(d.banner)}</span>` : ''}
+        </button>`;
+      }).join('') || '<p class="text-sm text-slate-500 col-span-full">Aucun dossier.</p>';
+    }
+
+    document.getElementById('d-search').addEventListener('input', (e) => { dQuery = e.target.value; renderDossiers(); });
+    document.getElementById('d-filters').addEventListener('click', (e) => {
+      if (e.target.dataset.dept === undefined) return;
+      dFilter = e.target.dataset.dept;
+      renderDossiers();
+    });
+    document.getElementById('d-grid').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-d]');
+      if (card) openDossier(card.dataset.d);
+    });
+    document.getElementById('d-add').addEventListener('click', () => openDossier(null));
+    document.getElementById('d-admin').addEventListener('click', () => document.getElementById('admin-auth-btn').click());
+
+    function openDossier(id) {
+      document.getElementById('dossier-modal')?.remove();
+      const found = appState.dossiers.find((x) => x.id === id);
+      if (id && !found) return;
+      const d = found ? { ...found } : { id: `d${[...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('')}`, name: '', dept: '', level: 0, banner: '', star: false, photo: null, bio: '', notes: '' };
+      const input = 'w-full rounded-lg bg-obsidian border border-slate-700 px-2.5 py-2 text-sm text-slate-200';
+      const label = 'block font-mono text-[10.5px] uppercase text-slate-400 mb-1';
+      const modal = document.createElement('div');
+      modal.id = 'dossier-modal';
+      modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80';
+      const view = `<h2 id="v-name" class="text-xl font-bold text-white"></h2>
+        <p class="text-xs text-slate-400"><span id="v-dept"></span> · niveau <span id="v-level"></span></p>
+        <p id="v-banner" class="hidden text-[11px] font-bold tracking-widest uppercase text-slate-300 bg-slate-700 rounded px-2 py-1 self-start"></p>
+        <h4 class="${label}">Biographie</h4><p id="v-bio" class="text-sm text-slate-300 whitespace-pre-line"></p>
+        <h4 class="${label}">Notes</h4><p id="v-notes" class="text-sm text-slate-400 italic whitespace-pre-line"></p>`;
+      const edit = `<div class="grid grid-cols-2 gap-3">
+          <div class="col-span-2"><label class="${label}">Nom</label><input id="e-name" class="${input}" /></div>
+          <div><label class="${label}">Service</label><input id="e-dept" list="dept-list" class="${input}" /><datalist id="dept-list">${[...new Set(appState.dossiers.map((x) => x.dept).filter(Boolean))].map((n) => `<option value="${escapeHtml(n)}">`).join('')}</datalist></div>
+          <div><label class="${label}">Niveau (0 à 9)</label><input id="e-level" type="number" min="0" max="9" class="${input}" /></div>
+          <div><label class="${label}">Bandeau (ex : PLUS EN FONCTION)</label><input id="e-banner" class="${input}" /></div>
+          <label class="flex items-center gap-2 text-xs text-slate-300 pt-6"><input id="e-star" type="checkbox" /> ★ Mise en avant</label>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center"><input id="e-file" type="file" accept="image/*" class="hidden" />
+          <button data-act="photo" class="px-2.5 py-1.5 rounded-lg text-xs bg-crimson text-white">Choisir une photo</button>
+          <input id="e-url" placeholder="Ou coller une URL https://…" class="${input} flex-1 min-w-0" />
+          <button data-act="photo-url" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-200">OK</button>
+          <button data-act="photo-del" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-200">Retirer</button></div>
+        <label class="${label}">Biographie</label><textarea id="e-bio" rows="4" class="${input}"></textarea>
+        <label class="${label}">Notes</label><textarea id="e-notes" rows="2" class="${input}"></textarea>
+        <div class="flex justify-between pt-2">
+          <button data-act="delete" class="${found ? '' : 'invisible'} px-3 py-2 rounded-lg text-xs bg-rose-950/70 text-rose-300">Supprimer</button>
+          <button data-act="save" class="px-4 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">Enregistrer</button></div>`;
+      modal.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div id="m-photo" class="h-44 bg-obsidian bg-cover bg-center relative flex items-center justify-center text-slate-600 text-sm">Aucune photo
+          <button data-act="close" class="absolute top-2 right-2 px-2 py-1 rounded-lg text-xs bg-black/70 text-slate-200">Fermer</button></div>
+        <div class="p-5 flex flex-col gap-3">${isAdmin ? edit : view}</div></div>`;
+      document.body.appendChild(modal);
+
+      const $ = (sel) => modal.querySelector(sel);
+      const setPhoto = () => {
+        const box = $('#m-photo');
+        box.style.backgroundImage = d.photo ? `url("${d.photo}")` : '';
+        box.firstChild.textContent = d.photo ? '' : 'Aucune photo';
+      };
+      setPhoto();
+      if (isAdmin) {
+        $('#e-name').value = d.name; $('#e-dept').value = d.dept; $('#e-level').value = d.level;
+        $('#e-banner').value = d.banner; $('#e-star').checked = d.star; $('#e-bio').value = d.bio; $('#e-notes').value = d.notes;
+      } else {
+        $('#v-name').textContent = d.name; $('#v-dept').textContent = d.dept || '—'; $('#v-level').textContent = d.level;
+        $('#v-bio').textContent = d.bio || 'Aucune biographie.'; $('#v-notes').textContent = d.notes || 'Aucune note.';
+        if (d.banner) { $('#v-banner').textContent = d.banner; $('#v-banner').classList.remove('hidden'); }
+      }
+
+      modal.addEventListener('click', async (e) => {
+        if (e.target === modal) return modal.remove();
+        const act = e.target.dataset.act;
+        if (act === 'close') modal.remove();
+        if (act === 'photo') $('#e-file').click();
+        if (act === 'photo-url') {
+          const url = $('#e-url').value.trim();
+          if (!/^https:\/\//i.test(url)) return showToast('Utilisez une adresse commençant par https://', true);
+          d.photo = url; setPhoto();
+        }
+        if (act === 'photo-del') { d.photo = null; setPhoto(); }
+        if (act === 'delete') {
+          openConfirm(`Supprimer le dossier de « ${d.name} » ?`, () => {
+            appState.dossiers = appState.dossiers.filter((x) => x.id !== d.id);
+            saveState(); renderDossiers(); modal.remove();
+          });
+        }
+        if (act === 'save') {
+          Object.assign(d, { name: $('#e-name').value.trim(), dept: $('#e-dept').value.trim(), level: $('#e-level').value, banner: $('#e-banner').value.trim(), star: $('#e-star').checked, bio: $('#e-bio').value.trim(), notes: $('#e-notes').value.trim() });
+          if (!d.name) return showToast('Le nom est obligatoire.', true);
+          appState.dossiers = appState.dossiers.filter((x) => x.id !== d.id).concat(d);
+          saveState(); renderDossiers(); modal.remove();
+          showToast('Dossier enregistré. Pensez à Publier en ligne.');
+        }
+      });
+      modal.addEventListener('change', async (e) => {
+        if (e.target.id !== 'e-file' || !e.target.files[0]) return;
+        d.photo = await compressImageFile(e.target.files[0]);
+        setPhoto();
+      });
+    }
+
+    // =========================================================================
     // MENU D'ACCUEIL : ajoutez une ligne ici pour chaque nouvelle rubrique
     // link : '#arbre' pour l'arbre, 'nom.html' pour une autre page, '' = bientôt
     // =========================================================================
     const PAGES = [
       { icon: '🌳', title: 'Arbre généalogique', text: 'Famille Graves', link: '#arbre' },
-      { icon: '📁', title: 'Dossiers', text: 'Bientôt disponible', link: '' },
+      { icon: '📁', title: 'Dossiers', text: 'Archives du personnel', link: '#dossiers' },
       { icon: '📜', title: 'Histoire', text: 'Bientôt disponible', link: '' },
       { icon: '🖼️', title: 'Galerie', text: 'Bientôt disponible', link: '' }
     ];
@@ -2020,7 +2452,9 @@
       </a>`).join('');
 
     function showPage() {
-      document.getElementById('home').classList.toggle('hidden', location.hash === '#arbre');
+      const h = location.hash;
+      document.getElementById('home').classList.toggle('hidden', h === '#arbre' || h === '#dossiers');
+      document.getElementById('dossiers-page').classList.toggle('hidden', h !== '#dossiers');
     }
     window.addEventListener('hashchange', showPage);
 
@@ -2039,6 +2473,7 @@
     // =========================================================================
     window.addEventListener('load', async () => {
       await initState();
+      await restoreSession();
       updateAdminUI();
       renderTree();
       centerTree();
