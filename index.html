@@ -119,7 +119,7 @@
     <div class="sticky top-0 z-10 bg-obsidian/95 backdrop-blur border-b border-slate-800 px-5 py-3 flex flex-col gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <a href="#accueil" class="text-xs text-slate-300 hover:text-white">← Accueil</a>
-        <h1 class="font-bold text-white mr-auto">Dossiers du personnel <span class="font-normal text-[10px] text-slate-600">version 14</span></h1>
+        <h1 class="font-bold text-white mr-auto">Dossiers du personnel <span class="font-normal text-[10px] text-slate-600">version 15</span></h1>
         <input id="d-search" type="search" placeholder="Rechercher…" class="rounded-lg bg-panel border border-slate-700 px-3 py-1.5 text-xs text-slate-200" />
         <button id="d-restore" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rétablir les dossiers retirés</button>
         <button id="d-sections" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rubriques</button>
@@ -696,6 +696,8 @@
         size: x.size === 'half' ? 'half' : 'full',
         cols: Math.min(8, Math.max(1, parseInt(x.cols, 10) || 4)),
         image: pic(x.image),
+        fit: ['stretch', 'cover'].includes(x.fit) ? x.fit : 'width', hideTitle: !!x.hideTitle,
+        ratio: Number(x.ratio) > 0.1 && Number(x.ratio) < 50 ? Number(x.ratio) : 0,
         tiles: (Array.isArray(x.tiles) ? x.tiles : []).filter((t) => t && ok(t.id)).map((t) => ({ id: t.id, name: String(t.name || 'Rubrique').slice(0, 60), image: pic(t.image) }))
       }));
     }
@@ -2181,6 +2183,15 @@
     }
     const panelIds = (x) => [`p_${x.id}`, ...x.tiles.map((t) => t.id)];
 
+    // Mesure le format d'une image de panneau pour que la bannière garde ses proportions
+    function probeRatio(sec) {
+      if (sec._probing) return;
+      sec._probing = true;
+      const im = new Image();
+      im.onload = () => { sec.ratio = im.naturalWidth / im.naturalHeight; renderDossiers(); };
+      im.src = sec.image;
+    }
+
     function renderHub(list) {
       const count = (ids) => list.filter((d) => ids.includes(d.tile)).length;
       const fiches = (n) => `${n} fiche${n > 1 ? 's' : ''}`;
@@ -2192,8 +2203,12 @@
       const panels = appState.sections.map((sec) => {
         const width = `calc((100% - ${(sec.cols - 1) * 12}px) / ${sec.cols})`;
         const total = count(panelIds(sec));
-        return `<section style="flex:1 1 ${sec.size === 'half' ? 'calc(50% - 8px)' : '100%'};min-width:280px;border-left:14px solid ${sec.color};border-right:14px solid ${sec.color};border-radius:14px;background:${sec.image ? `linear-gradient(rgba(11,13,18,.78),rgba(11,13,18,.78)),url('${escapeHtml(sec.image)}') center/contain no-repeat,` : ''}linear-gradient(180deg, ${sec.color}40, #0b0d12 75%);padding:16px 14px">
-          <button data-sec="${sec.id}" class="block mx-auto text-center"><h2 class="text-xl font-bold text-white">${escapeHtml(sec.name)}</h2><p class="text-xs text-slate-300">${fiches(total)}</p></button>
+        const fit = sec.fit || 'width';
+        const bgSize = fit === 'cover' ? 'cover' : '100% 100%';
+        if (sec.image && !sec.ratio && fit === 'width') probeRatio(sec);
+        const sizing = sec.image ? (fit === 'width' && sec.ratio ? `aspect-ratio:${sec.ratio}` : 'min-height:170px') : 'min-height:0';
+        return `<section style="flex:1 1 ${sec.size === 'half' ? 'calc(50% - 8px)' : '100%'};min-width:280px;border-left:14px solid ${sec.color};border-right:14px solid ${sec.color};border-radius:14px;background:${sec.image ? `linear-gradient(rgba(11,13,18,.4),rgba(11,13,18,.4)),url('${escapeHtml(sec.image)}') center/${bgSize} no-repeat,` : ''}linear-gradient(180deg, ${sec.color}40, #0b0d12 75%);padding:16px 14px;${sizing}">
+          <button data-sec="${sec.id}" class="block mx-auto text-center">${sec.hideTitle ? '' : `<h2 class="text-xl font-bold text-white" style="text-shadow:0 1px 8px #000">${escapeHtml(sec.name)}</h2>`}<p class="text-xs text-slate-200" style="text-shadow:0 1px 6px #000">${fiches(total)}</p></button>
           <div class="flex flex-wrap justify-center mt-3" style="gap:12px">${sec.tiles.map((t) => tile(`data-tile="${t.id}"`, t.name, count([t.id]), width, t.image, docCount([t.id]))).join('') || '<p class="text-xs text-slate-500">Aucune rubrique.</p>'}</div></section>`;
       }).join('');
       const extra = loose ? `<section class="w-full flex justify-center">${tile('data-tile="none"', 'Sans rubrique', loose, '220px')}</section>` : '';
@@ -2400,6 +2415,8 @@
             <input data-s="${i}" data-f="color" type="color" value="${sec.color}" class="h-7 w-9 bg-obsidian rounded" />
             <select data-s="${i}" data-f="size" class="${field}"><option value="full" ${sec.size === 'full' ? 'selected' : ''}>Pleine largeur</option><option value="half" ${sec.size === 'half' ? 'selected' : ''}>Demi-largeur</option></select>
             <label class="text-xs text-slate-300">par ligne <input data-s="${i}" data-f="cols" type="number" min="1" max="8" value="${sec.cols}" class="${field} w-14" /></label>
+            <select data-s="${i}" data-f="fit" title="Affichage de l'image" class="${field}"><option value="width" ${(sec.fit || 'width') === 'width' ? 'selected' : ''}>Image : pleine largeur</option><option value="stretch" ${sec.fit === 'stretch' ? 'selected' : ''}>Image : étirée</option><option value="cover" ${sec.fit === 'cover' ? 'selected' : ''}>Image : couvrir</option></select>
+            <label class="text-xs text-slate-300 flex items-center gap-1"><input data-s="${i}" data-f="hideTitle" type="checkbox" ${sec.hideTitle ? 'checked' : ''} /> titre masqué</label>
             ${pic(sec.image, `data-img-s="${i}"`)}
             <button data-act="sec-del" data-i="${i}" class="${btn}">✕</button></div>
           ${sec.tiles.map((t, j) => `<div data-row="tile:${i}:${j}" class="flex flex-wrap items-center gap-2 pl-4">
@@ -2438,8 +2455,12 @@
         const file = e.target.files[0];
         if (!file) return;
         try {
-          const url = await compressImageFile(file, 700);
-          (ds.imgT !== undefined ? appState.sections[+ds.imgS].tiles[+ds.imgT] : appState.sections[+ds.imgS]).image = url;
+          const url = await compressImageFile(file, ds.imgT !== undefined ? 700 : 1600);
+          const target = ds.imgT !== undefined ? appState.sections[+ds.imgS].tiles[+ds.imgT] : appState.sections[+ds.imgS];
+          target.image = url;
+          if (ds.imgT === undefined) {
+            target.ratio = await new Promise((res) => { const im = new Image(); im.onload = () => res(im.naturalWidth / im.naturalHeight); im.onerror = () => res(0); im.src = url; });
+          }
           commitSections();
         } catch (err) { showToast('Image illisible.', true); }
         return;
@@ -2453,7 +2474,7 @@
       const { s: i, f, t } = ds;
       if (i === undefined) return;
       if (t !== undefined) appState.sections[i].tiles[t].name = e.target.value.trim() || 'Rubrique';
-      else appState.sections[i][f] = f === 'cols' ? Math.min(8, Math.max(1, parseInt(e.target.value, 10) || 4)) : (f === 'name' ? e.target.value.trim() || 'Panneau' : e.target.value);
+      else appState.sections[i][f] = f === 'cols' ? Math.min(8, Math.max(1, parseInt(e.target.value, 10) || 4)) : (f === 'name' ? e.target.value.trim() || 'Panneau' : f === 'hideTitle' ? e.target.checked : e.target.value);
       commitSections();
     }
     document.getElementById('d-sections').addEventListener('click', openSections);
