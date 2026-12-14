@@ -165,7 +165,7 @@
       <h2 class="text-sm font-bold text-slate-200 mb-3">Rubriques</h2>
       <div id="home-menu" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
     </div>
-    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">Site 43 — Archives de la famille Graves · Œuvre de fiction · version 18</footer>
+    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">Site 43 — Archives de la famille Graves · Œuvre de fiction · version 19</footer>
   </section>
 
   <!-- PAGE DOSSIERS -->
@@ -173,10 +173,11 @@
     <div class="sticky top-0 z-10 bg-obsidian/95 backdrop-blur border-b border-slate-800 px-5 py-3 flex flex-col gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <a href="#accueil" class="text-xs text-slate-300 hover:text-white">← Accueil</a>
-        <h1 class="font-bold text-white mr-auto">Dossiers du personnel <span class="font-normal text-[10px] text-slate-600">version 18</span></h1>
+        <h1 class="font-bold text-white mr-auto">Dossiers du personnel <span class="font-normal text-[10px] text-slate-600">version 19</span></h1>
         <input id="d-search" type="search" placeholder="Rechercher…" class="rounded-lg bg-panel border border-slate-700 px-3 py-1.5 text-xs text-slate-200" />
         <button id="d-restore" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rétablir les dossiers retirés</button>
         <button id="d-sections" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rubriques</button>
+        <button id="d-classes" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Classes</button>
         <button id="d-add-anomaly" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-700 text-rose-300">+ Nouvelle anomalie</button>
         <button id="d-add" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-crimson text-white">+ Nouveau dossier</button>
         <button id="d-admin" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300"></button>
@@ -725,6 +726,7 @@
       appState.sections = cleanSections(appState.sections);
       appState.documents = cleanDocuments(appState.documents);
       appState.gallery = cleanGallery(appState.gallery);
+      appState.classes = cleanClasses(appState.classes);
     }
 
     // Écarte les identifiants et les adresses d'image dangereux
@@ -743,6 +745,7 @@
       appState.sections = cleanSections(appState.sections);
       appState.documents = cleanDocuments(appState.documents);
       appState.gallery = cleanGallery(appState.gallery);
+      appState.classes = cleanClasses(appState.classes);
       appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -763,6 +766,20 @@
         fit: ['width', 'cover', 'contain'].includes(x.fit) ? x.fit : 'stretch', height: Math.min(600, Math.max(0, parseInt(x.height, 10) || 0)), hideTitle: !!x.hideTitle,
         ratio: Number(x.ratio) > 0.1 && Number(x.ratio) < 50 ? Number(x.ratio) : 0,
         tiles: (Array.isArray(x.tiles) ? x.tiles : []).filter((t) => t && ok(t.id)).map((t) => ({ id: t.id, name: String(t.name || 'Rubrique').slice(0, 60), image: pic(t.image) }))
+      }));
+    }
+
+    const DEFAULT_CLASSES = [
+      { id: 'c-sur', name: 'Sûr', color: '#22c55e', image: null }, { id: 'c-euclide', name: 'Euclide', color: '#f59e0b', image: null },
+      { id: 'c-keter', name: 'Keter', color: '#ef4444', image: null }, { id: 'c-thaumiel', name: 'Thaumiel', color: '#3b82f6', image: null }
+    ];
+    function cleanClasses(list) {
+      if (!Array.isArray(list)) return DEFAULT_CLASSES.map((x) => ({ ...x }));
+      const img = /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i;
+      return list.filter((x) => x && /^[\w-]+$/.test(x.id)).slice(0, 30).map((x) => ({
+        id: x.id, name: String(x.name || 'Classe').slice(0, 30),
+        color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#94a3b8',
+        image: typeof x.image === 'string' && img.test(x.image) ? x.image : null
       }));
     }
 
@@ -792,6 +809,7 @@
         group: ['top', 'mid', 'bottom'].includes(d.group) ? d.group : 'auto',
         tile: /^[\w-]+$/.test(String(d.tile || '')) ? d.tile : '',
         kind: d.kind === 'anomalie' ? 'anomalie' : '',
+        badge: typeof d.badge === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i.test(d.badge) ? d.badge : null,
         code: str(d.code, 30), cls: str(d.cls, 30), astat: str(d.astat, 30), atype: str(d.atype, 60), site: str(d.site, 80),
         proc: str(d.proc, 8000), desc: str(d.desc, 8000), inc: str(d.inc, 8000),
         color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '',
@@ -1949,7 +1967,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed.members)) throw new Error('Format invalide');
-          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, dossiers: parsed.dossiers || appState.dossiers, dossierOrder: parsed.dossierOrder || appState.dossierOrder, sections: parsed.sections || appState.sections, documents: parsed.documents || appState.documents, gallery: parsed.gallery || appState.gallery, adminHash: appState.adminHash };
+          appState = { members: parsed.members, generations: parsed.generations, links: parsed.links, branches: parsed.branches, dossiers: parsed.dossiers || appState.dossiers, dossierOrder: parsed.dossierOrder || appState.dossierOrder, sections: parsed.sections || appState.sections, documents: parsed.documents || appState.documents, gallery: parsed.gallery || appState.gallery, classes: parsed.classes || appState.classes, adminHash: appState.adminHash };
           saveState();
           renderTree();
           showToast('Sauvegarde .JSON importée avec succès.');
@@ -1988,6 +2006,7 @@
         sections: appState.sections,
         documents: appState.documents,
         gallery: appState.gallery,
+        classes: appState.classes,
         adminHash: appState.adminHash,
         updatedAt: Date.now()
       }).replace(/<\/script/gi, '<\\/script');
@@ -2061,7 +2080,7 @@
         }
         if (pending.length) saveState();
 
-        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, dossiers: appState.dossiers, dossierOrder: appState.dossierOrder, sections: appState.sections, documents: appState.documents, gallery: appState.gallery, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
+        const data = JSON.stringify({ members: appState.members, generations: appState.generations, links: appState.links, branches: appState.branches, dossiers: appState.dossiers, dossierOrder: appState.dossierOrder, sections: appState.sections, documents: appState.documents, gallery: appState.gallery, classes: appState.classes, adminHash: appState.adminHash, updatedAt: Date.now() }).replace(/</g, '\\u003c');
         const updated = html.slice(0, start + startMarker.length) + data + html.slice(end);
         const content = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -2295,6 +2314,7 @@
       document.getElementById('d-filters').innerHTML = chip('all', 'Tous') + depts.map((n) => chip(n, n)).join('');
       document.getElementById('d-add').classList.toggle('hidden', !isAdmin);
       document.getElementById('d-add-anomaly').classList.toggle('hidden', !isAdmin);
+      document.getElementById('d-classes').classList.toggle('hidden', !isAdmin);
       document.getElementById('d-admin').textContent = isAdmin ? '🔓 Admin actif' : '🔒 Admin';
 
       document.getElementById('d-filters').classList.toggle('hidden', depts.length === 0);
@@ -2783,9 +2803,19 @@
     // =========================================================================
     // FICHES D'ANOMALIE
     // =========================================================================
+    const findClass = (cls) => (appState.classes || []).find((x) => x.name.toLowerCase() === String(cls || '').toLowerCase());
     const clsColor = (cls) => {
+      const k = findClass(cls);
+      if (k) return k.color;
       const c = String(cls || '').toLowerCase();
       return /s[ûu]r|safe/.test(c) ? '#22c55e' : /euclide/.test(c) ? '#f59e0b' : /keter/.test(c) ? '#ef4444' : /thaumiel/.test(c) ? '#3b82f6' : '#94a3b8';
+    };
+    const clsImage = (cls) => (findClass(cls) || {}).image || '';
+    const pastille = (d) => d.badge || clsImage(d.cls);
+    const classOptions = (cur) => {
+      const names = (appState.classes || []).map((x) => x.name);
+      if (cur && !names.some((n) => n.toLowerCase() === cur.toLowerCase())) names.push(cur);
+      return names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
     };
 
     // [[texte]] : passage expurgé. Les visiteurs ne reçoivent que des barres noires.
@@ -2798,18 +2828,19 @@
     function anomalyCard(d) {
       const c = clsColor(d.cls);
       const lc = d.color || autoColor(d.level);
+      const img = pastille(d);
       const tag = 'absolute z-10 w-6 h-6 rounded-full bg-black/70 border border-slate-600 text-[11px] text-slate-100 flex items-center justify-center';
       return `<div role="button" tabindex="0" data-d="${d.id}" class="relative cursor-pointer rounded-xl overflow-hidden border bg-[#0d1016] hover:-translate-y-0.5 transition-transform" style="border-color:${c}66">
         <div class="hazard h-2" style="--hz:${c}"></div>
-        ${isAdmin && dView ? `<span data-pick="${d.id}" title="Sélectionner" class="${tag} top-4 right-2">${dPick.has(d.id) ? '☑' : '☐'}</span>` : ''}
-        <div class="flex gap-3 p-3">
+        ${img ? `<img src="${escapeHtml(img)}" alt="" class="absolute top-1.5 right-2 z-10 w-11 h-11 rounded-full object-cover bg-black border-2" style="border-color:${c};box-shadow:0 0 0 2px #0d1016" />` : ''}
+        ${isAdmin && dView ? `<span data-pick="${d.id}" title="Sélectionner" class="${tag} top-4 left-2">${dPick.has(d.id) ? '☑' : '☐'}</span>` : ''}
+        <div class="flex gap-3 p-3 ${img ? 'pt-4' : ''}">
           <div class="relative w-24 h-24 shrink-0 rounded-lg overflow-hidden bg-black border border-slate-700">${d.photo ? `<img src="${escapeHtml(d.photo)}" alt="" class="w-full h-full object-cover" />` : '<span class="absolute inset-0 flex items-center justify-center text-3xl text-slate-600">?</span>'}<div class="scan absolute inset-0"></div></div>
-          <div class="min-w-0 flex-1 flex flex-col gap-1">
+          <div class="min-w-0 flex-1 flex flex-col gap-1 ${img ? 'pr-10' : ''}">
             <span class="font-mono text-[11px] tracking-widest" style="color:${c}">${escapeHtml(d.code || 'SANS DÉSIGNATION')}</span>
             <h3 class="font-bold text-white leading-tight">${escapeHtml(d.name)}</h3>
-            <div class="flex flex-wrap gap-1.5 mt-auto">${d.cls ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase" style="background:${c}22;color:${c};border:1px solid ${c}66">${escapeHtml(d.cls)}</span>` : ''}${d.astat ? `<span class="px-2 py-0.5 rounded text-[10px] uppercase bg-slate-800 text-slate-300">${escapeHtml(d.astat)}</span>` : ''}</div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-auto">${d.cls ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase" style="background:${c}22;color:${c};border:1px solid ${c}66">${escapeHtml(d.cls)}</span>` : ''}${d.astat ? `<span class="px-2 py-0.5 rounded text-[10px] uppercase bg-slate-800 text-slate-300">${escapeHtml(d.astat)}</span>` : ''}<span class="inline-flex min-w-[1.5rem] h-6 px-1 rounded-full border-2 items-center justify-center text-[10px] font-bold" style="background:${lc};color:${inkOn(lc)};border-color:rgba(255,255,255,.75)">${d.level}</span></div>
           </div>
-          <span class="shrink-0 self-start min-w-[1.75rem] h-7 px-1 rounded-full border-2 flex items-center justify-center text-[11px] font-bold" style="background:${lc};color:${inkOn(lc)};border-color:rgba(255,255,255,.75)">${d.level}</span>
         </div></div>`;
     }
 
@@ -2840,6 +2871,7 @@
       const view = () => {
         const c = clsColor(d.cls);
         const lc = autoColor(d.level);
+        const img = pastille(d);
         const block = (title, text) => `<section><h3 class="font-mono text-[11px] tracking-widest uppercase mb-1.5" style="color:${c}">▌ ${title}</h3><p class="text-sm text-slate-300 whitespace-pre-line leading-relaxed">${text ? redact(text, isAdmin) : '<span class="text-slate-600">Non renseigné.</span>'}</p></section>`;
         const row = (k, v) => (v ? `<div class="flex justify-between gap-3 py-1.5"><dt class="text-slate-500">${k}</dt><dd class="text-slate-200 text-right">${escapeHtml(v)}</dd></div>` : '');
         modal.innerHTML = `<div class="bg-[#0d1016] border rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto" style="border-color:${c}77">
@@ -2850,7 +2882,7 @@
               <p class="text-lg text-slate-200">${escapeHtml(d.name)}</p></div>
             <div class="flex flex-col items-end gap-3">
               <div class="flex gap-2">${isAdmin ? '<button data-act="edit" class="px-2.5 py-1 rounded-lg text-xs bg-crimson text-white">Modifier</button>' : ''}<button data-act="close" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 text-slate-200">Fermer</button></div>
-              ${d.cls ? `<span class="stamp" style="color:${c};border-color:${c}">${escapeHtml(d.cls)}</span>` : ''}</div>
+              <div class="flex items-center gap-3">${img ? `<img src="${escapeHtml(img)}" alt="" class="w-16 h-16 rounded-full object-cover bg-black border-[3px]" style="border-color:${c}" />` : ''}${d.cls ? `<span class="stamp" style="color:${c};border-color:${c}">${escapeHtml(d.cls)}</span>` : ''}</div></div>
           </div>
           <div class="grid md:grid-cols-[230px_1fr] gap-6 p-5 pt-3">
             <div>
@@ -2869,7 +2901,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div><label class="${label}">Désignation</label><input id="a-code" placeholder="ex : GRV-001" class="${input}" /></div>
             <div><label class="${label}">Nom</label><input id="a-name" class="${input}" /></div>
-            <div><label class="${label}">Classe</label><input id="a-cls" list="a-cls-list" class="${input}" /><datalist id="a-cls-list"><option value="Sûr"><option value="Euclide"><option value="Keter"><option value="Thaumiel"></datalist></div>
+            <div><label class="${label}">Classe de confinement</label><select id="a-cls" class="${input}"><option value="">— aucune —</option>${classOptions(d.cls)}</select></div>
             <div><label class="${label}">Statut</label><input id="a-astat" list="a-st-list" class="${input}" /><datalist id="a-st-list"><option value="Contenue"><option value="Recensée"><option value="Non contenue"><option value="Neutralisée"></datalist></div>
             <div><label class="${label}">Type</label><input id="a-atype" placeholder="ex : thaumaturgique" class="${input}" /></div>
             <div><label class="${label}">Localisation</label><input id="a-site" class="${input}" /></div>
@@ -2882,6 +2914,11 @@
             <button data-act="photo-url" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-200">OK</button>
             <button data-act="photo-del" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-200">Retirer</button>
             <span id="a-photo-state" class="text-[11px] text-slate-400"></span></div>
+          <div class="flex flex-wrap gap-2 items-center"><input id="a-bfile" type="file" accept="image/*" class="hidden" />
+            <span class="font-mono text-[10.5px] uppercase text-slate-400">Pastille (haut à droite)</span>
+            <button data-act="badge" class="px-2.5 py-1.5 rounded-lg text-xs bg-crimson text-white">Choisir une image</button>
+            <button data-act="badge-del" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-200">Retirer</button>
+            <span id="a-badge-state" class="text-[11px] text-slate-400"></span></div>
           <p class="text-[11px] text-slate-500">Astuce : entourez un passage de <b>[[doubles crochets]]</b> pour l'expurger : les visiteurs ne verront qu'une barre noire.</p>
           <div><label class="${label}">Procédures de confinement</label><textarea id="a-proc" rows="4" class="${input}"></textarea></div>
           <div><label class="${label}">Description</label><textarea id="a-desc" rows="4" class="${input}"></textarea></div>
@@ -2892,7 +2929,9 @@
         $('#a-atype').value = d.atype; $('#a-site').value = d.site; $('#a-level').value = d.level; $('#a-tile').value = d.tile;
         $('#a-proc').value = d.proc; $('#a-desc').value = d.desc; $('#a-inc').value = d.inc;
         $('#a-photo-state').textContent = d.photo ? 'Image définie' : 'Aucune image';
+        $('#a-badge-state').textContent = badgeState();
       };
+      const badgeState = () => (d.badge ? 'Pastille personnalisée' : clsImage(d.cls) ? "Image de la classe" : 'Aucune pastille');
       const draw = () => (editing ? form() : view());
       draw();
 
@@ -2904,6 +2943,8 @@
         collect();
         if (act === 'preview') { editing = false; return draw(); }
         if (act === 'edit') { editing = true; return draw(); }
+        if (act === 'badge') $('#a-bfile').click();
+        if (act === 'badge-del') { d.badge = null; $('#a-badge-state').textContent = badgeState(); }
         if (act === 'photo') $('#a-file').click();
         if (act === 'photo-url') {
           const url = $('#a-url').value.trim();
@@ -2921,12 +2962,70 @@
         }
       });
       modal.addEventListener('change', async (e) => {
-        if (e.target.id !== 'a-file' || !e.target.files[0]) return;
-        d.photo = await compressImageFile(e.target.files[0], 600);
-        $('#a-photo-state').textContent = 'Image définie';
+        if (e.target.id === 'a-cls') { d.cls = e.target.value; $('#a-badge-state').textContent = badgeState(); return; }
+        if (!e.target.files || !e.target.files[0]) return;
+        if (e.target.id === 'a-bfile') {
+          d.badge = await compressImageFile(e.target.files[0], 160);
+          $('#a-badge-state').textContent = badgeState();
+        } else if (e.target.id === 'a-file') {
+          d.photo = await compressImageFile(e.target.files[0], 600);
+          $('#a-photo-state').textContent = 'Image définie';
+        }
       });
     }
     document.getElementById('d-add-anomaly').addEventListener('click', () => openAnomaly(null));
+
+    function openClasses() {
+      let panel = document.getElementById('classes-panel');
+      const scroll = panel ? panel.firstElementChild.scrollTop : 0;
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'classes-panel';
+        panel.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80';
+        document.body.appendChild(panel);
+        panel.addEventListener('click', (e) => {
+          const { act, i } = e.target.dataset;
+          const list = appState.classes;
+          if (act === 'close') return panel.remove();
+          if (act === 'add') list.push({ id: newId(), name: 'Nouvelle classe', color: '#94a3b8', image: null });
+          else if (act === 'img-del') list[+i].image = null;
+          else if (act === 'del') return openConfirm(`Supprimer la classe « ${list[+i].name} » ? (les fiches gardent le nom)`, () => { list.splice(+i, 1); commit(); });
+          else return;
+          commit();
+        });
+        panel.addEventListener('change', async (e) => {
+          const { c: i, f, img } = e.target.dataset;
+          const list = appState.classes;
+          if (img !== undefined) {
+            if (!e.target.files[0]) return;
+            list[+img].image = await compressImageFile(e.target.files[0], 160);
+          } else if (i !== undefined && f === 'color') {
+            list[+i].color = e.target.value;
+          } else if (i !== undefined && f === 'name') {
+            const old = list[+i].name;
+            const name = e.target.value.trim() || 'Classe';
+            appState.dossiers.forEach((d) => { if (d.kind === 'anomalie' && d.cls.toLowerCase() === old.toLowerCase()) d.cls = name; });
+            list[+i].name = name;
+          } else return;
+          commit();
+        });
+      }
+      const commit = () => { saveState(); renderDossiers(); openClasses(); };
+      const btn = 'px-2 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200';
+      const field = 'rounded-lg bg-obsidian border border-slate-700 px-2 py-1 text-xs text-slate-200';
+      panel.innerHTML = `<div class="bg-anthracite border border-slate-700 rounded-2xl w-full max-w-xl max-h-[88vh] overflow-y-auto p-5 flex flex-col gap-3">
+        <div class="flex justify-between"><h3 class="font-bold text-white">Classes de confinement</h3><button data-act="close" class="${btn}">Fermer</button></div>
+        <p class="text-[11px] text-slate-500">Chaque classe a une couleur et une image facultative. L'image s'affiche en pastille, en haut à droite des fiches d'anomalie de cette classe.</p>
+        ${appState.classes.map((k, i) => `<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 p-2" style="border-left:5px solid ${k.color}">
+          <input data-c="${i}" data-f="color" type="color" value="${k.color}" class="h-7 w-9 bg-obsidian rounded" />
+          <input data-c="${i}" data-f="name" value="${escapeHtml(k.name)}" class="${field} flex-1 min-w-[7rem]" />
+          ${k.image ? `<img src="${escapeHtml(k.image)}" alt="" class="h-9 w-9 rounded-full object-cover border border-slate-600" /><button data-act="img-del" data-i="${i}" class="${btn}">✕ image</button>` : ''}
+          <label class="${btn} cursor-pointer">${k.image ? '🖼 Changer' : '🖼 Image'}<input data-img="${i}" type="file" accept="image/*" class="hidden" /></label>
+          <button data-act="del" data-i="${i}" class="${btn}">✕</button></div>`).join('')}
+        <button data-act="add" class="px-3 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">+ Nouvelle classe</button></div>`;
+      panel.firstElementChild.scrollTop = scroll;
+    }
+    document.getElementById('d-classes').addEventListener('click', openClasses);
 
     // =========================================================================
     // GALERIE
