@@ -165,7 +165,7 @@
       <h2 class="text-sm font-bold text-slate-200 mb-3">Rubriques</h2>
       <div id="home-menu" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
     </div>
-    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">Site 43 — Archives de la famille Graves · Œuvre de fiction · version 19</footer>
+    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">Site 43 — Archives de la famille Graves · Œuvre de fiction · version 20</footer>
   </section>
 
   <!-- PAGE DOSSIERS -->
@@ -173,7 +173,7 @@
     <div class="sticky top-0 z-10 bg-obsidian/95 backdrop-blur border-b border-slate-800 px-5 py-3 flex flex-col gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <a href="#accueil" class="text-xs text-slate-300 hover:text-white">← Accueil</a>
-        <h1 class="font-bold text-white mr-auto">Dossiers du personnel <span class="font-normal text-[10px] text-slate-600">version 19</span></h1>
+        <h1 class="font-bold text-white mr-auto">Dossiers du personnel <span class="font-normal text-[10px] text-slate-600">version 20</span></h1>
         <input id="d-search" type="search" placeholder="Rechercher…" class="rounded-lg bg-panel border border-slate-700 px-3 py-1.5 text-xs text-slate-200" />
         <button id="d-restore" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rétablir les dossiers retirés</button>
         <button id="d-sections" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300">Rubriques</button>
@@ -809,6 +809,7 @@
         group: ['top', 'mid', 'bottom'].includes(d.group) ? d.group : 'auto',
         tile: /^[\w-]+$/.test(String(d.tile || '')) ? d.tile : '',
         kind: d.kind === 'anomalie' ? 'anomalie' : '',
+        ccolor: /^#[0-9a-f]{6}$/i.test(d.ccolor) ? d.ccolor : '',
         badge: typeof d.badge === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)[^"'<>\s]*$/i.test(d.badge) ? d.badge : null,
         code: str(d.code, 30), cls: str(d.cls, 30), astat: str(d.astat, 30), atype: str(d.atype, 60), site: str(d.site, 80),
         proc: str(d.proc, 8000), desc: str(d.desc, 8000), inc: str(d.inc, 8000),
@@ -2826,7 +2827,7 @@
     }
 
     function anomalyCard(d) {
-      const c = clsColor(d.cls);
+      const c = d.ccolor || clsColor(d.cls);
       const lc = d.color || autoColor(d.level);
       const img = pastille(d);
       const tag = 'absolute z-10 w-6 h-6 rounded-full bg-black/70 border border-slate-600 text-[11px] text-slate-100 flex items-center justify-center';
@@ -2865,11 +2866,11 @@
       const $ = (sel) => modal.querySelector(sel);
       const collect = () => {
         if (!$('#a-name')) return;
-        Object.assign(d, { code: $('#a-code').value.trim(), name: $('#a-name').value.trim(), cls: $('#a-cls').value.trim(), astat: $('#a-astat').value.trim(), atype: $('#a-atype').value.trim(), site: $('#a-site').value.trim(), level: $('#a-level').value, tile: $('#a-tile').value, proc: $('#a-proc').value, desc: $('#a-desc').value, inc: $('#a-inc').value });
+        Object.assign(d, { code: $('#a-code').value.trim(), name: $('#a-name').value.trim(), cls: $('#a-cls').value.trim(), astat: $('#a-astat').value.trim(), atype: $('#a-atype').value.trim(), site: $('#a-site').value.trim(), level: $('#a-level').value, ccolor: $('#a-cauto').checked ? '' : $('#a-ccolor').value, tile: $('#a-tile').value, proc: $('#a-proc').value, desc: $('#a-desc').value, inc: $('#a-inc').value });
       };
 
       const view = () => {
-        const c = clsColor(d.cls);
+        const c = d.ccolor || clsColor(d.cls);
         const lc = autoColor(d.level);
         const img = pastille(d);
         const block = (title, text) => `<section><h3 class="font-mono text-[11px] tracking-widest uppercase mb-1.5" style="color:${c}">▌ ${title}</h3><p class="text-sm text-slate-300 whitespace-pre-line leading-relaxed">${text ? redact(text, isAdmin) : '<span class="text-slate-600">Non renseigné.</span>'}</p></section>`;
@@ -2901,7 +2902,10 @@
           <div class="grid grid-cols-2 gap-3">
             <div><label class="${label}">Désignation</label><input id="a-code" placeholder="ex : GRV-001" class="${input}" /></div>
             <div><label class="${label}">Nom</label><input id="a-name" class="${input}" /></div>
-            <div><label class="${label}">Classe de confinement</label><select id="a-cls" class="${input}"><option value="">— aucune —</option>${classOptions(d.cls)}</select></div>
+            <div class="col-span-2"><label class="${label}">Classe de confinement (écrivez le nom que vous voulez)</label>
+              <div class="flex items-center gap-2"><input id="a-cls" list="a-cls-list" placeholder="ex : Omega-7" class="${input} flex-1" /><datalist id="a-cls-list">${classOptions(d.cls)}</datalist>
+                <input id="a-ccolor" type="color" title="Couleur de la classe" class="h-9 w-12 shrink-0 rounded bg-obsidian" />
+                <label class="flex shrink-0 items-center gap-1 text-xs text-slate-300"><input id="a-cauto" type="checkbox" /> auto</label></div></div>
             <div><label class="${label}">Statut</label><input id="a-astat" list="a-st-list" class="${input}" /><datalist id="a-st-list"><option value="Contenue"><option value="Recensée"><option value="Non contenue"><option value="Neutralisée"></datalist></div>
             <div><label class="${label}">Type</label><input id="a-atype" placeholder="ex : thaumaturgique" class="${input}" /></div>
             <div><label class="${label}">Localisation</label><input id="a-site" class="${input}" /></div>
@@ -2927,6 +2931,7 @@
             <button data-act="save" class="px-4 py-2 rounded-lg text-xs font-semibold bg-crimson text-white">Enregistrer</button></div></div>`;
         $('#a-code').value = d.code; $('#a-name').value = d.name; $('#a-cls').value = d.cls; $('#a-astat').value = d.astat;
         $('#a-atype').value = d.atype; $('#a-site').value = d.site; $('#a-level').value = d.level; $('#a-tile').value = d.tile;
+        $('#a-ccolor').value = d.ccolor || clsColor(d.cls); $('#a-cauto').checked = !d.ccolor;
         $('#a-proc').value = d.proc; $('#a-desc').value = d.desc; $('#a-inc').value = d.inc;
         $('#a-photo-state').textContent = d.photo ? 'Image définie' : 'Aucune image';
         $('#a-badge-state').textContent = badgeState();
@@ -2962,7 +2967,13 @@
         }
       });
       modal.addEventListener('change', async (e) => {
-        if (e.target.id === 'a-cls') { d.cls = e.target.value; $('#a-badge-state').textContent = badgeState(); return; }
+        if (e.target.id === 'a-cls') {
+          d.cls = e.target.value.trim();
+          if ($('#a-cauto').checked) $('#a-ccolor').value = clsColor(d.cls);
+          $('#a-badge-state').textContent = badgeState();
+          return;
+        }
+        if (e.target.id === 'a-ccolor') { $('#a-cauto').checked = false; return; }
         if (!e.target.files || !e.target.files[0]) return;
         if (e.target.id === 'a-bfile') {
           d.badge = await compressImageFile(e.target.files[0], 160);
